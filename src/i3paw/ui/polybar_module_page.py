@@ -132,6 +132,9 @@ class PolybarModulePage(QWidget):
             item = self.column.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                # Take it out of the layout and off the screen before it is
+                # deleted, or the old rows stay drawn under the new ones.
+                widget.setParent(None)
                 widget.deleteLater()
         self.rows = {}
         if self.module is None:

@@ -157,11 +157,15 @@ class PolybarSession:
         # -underline and -padding for any tag the module's format uses, so those
         # are never unknown even when the documentation does not list them.
         cosmetic = ("-foreground", "-background", "-underline", "-padding")
+        # include-file and include-directory are file-level keys polybar reads
+        # wherever they appear, so a section can hold them without owning them.
+        file_level = ("include-file", "include-directory")
         return [
             entry.key
             for entry in self._doc().entries()
             if entry.section == f"module/{name}"
             and entry.key != "type"
+            and entry.key not in file_level
             and entry.key not in found.keys
             and not entry.key.endswith(cosmetic)
         ]
@@ -263,11 +267,15 @@ class PolybarSession:
         # -underline and -padding for any tag the module's format uses, so those
         # are never unknown even when the documentation does not list them.
         cosmetic = ("-foreground", "-background", "-underline", "-padding")
+        # include-file and include-directory are file-level keys polybar reads
+        # wherever they appear, so a section can hold them without owning them.
+        file_level = ("include-file", "include-directory")
         return [
             entry.key
             for entry in self._doc().entries()
             if entry.section == f"module/{name}"
             and entry.key != "type"
+            and entry.key not in file_level
             and entry.key not in found.keys
             and not entry.key.endswith(cosmetic)
         ]
