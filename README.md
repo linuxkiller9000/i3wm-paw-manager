@@ -65,11 +65,12 @@ tests/fixtures/      real-shaped configs for all four tools, with the traps
 ## Known limitations
 
 * No GUI yet. Phase 1 is the i3 settings editor on top of this layer.
-* The old PyQt5 prototype (`main.py`, `ui_main.py`, `tab_*.py`,
-  `config_parser.py`, `backup_manager.py`) is still in the tree, untouched. It
-  is replaced in phase 1. Do not run it: its backup button overwrites
-  `config.bak` on every press, and its slider reloads i3 on every drag step.
-  Its stylesheet (`style.qss`) is worth keeping.
+* The prototype UI is not runnable until phase 1 wires the real layer. The two
+  modules that could destroy a backup (`config_parser.py`, `backup_manager.py`)
+  and the tabs that imported them are deleted, so nothing in the tree can reach
+  the old backup path. Git history keeps them. What remains is the shell
+  (`ui_main.py`) and the stylesheet (`style.qss`), which phase 1 ports to
+  PySide6 and builds on.
 * picom `rules` and `animations` round-trip intact but have no editor yet.
 * dunst and polybar values keep their quotes and spacing verbatim; the editors
   will read and write them in that form.
