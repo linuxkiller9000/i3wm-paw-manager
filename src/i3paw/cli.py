@@ -78,11 +78,16 @@ def main(argv: list[str] | None = None) -> int:
         "command",
         nargs="?",
         default="doctor",
-        choices=["doctor"],
-        help="what the app can see (read only)",
+        choices=["doctor", "ui"],
+        help="what the app can see (read only), or ui to open the window",
     )
     parser.add_argument("--json", action="store_true", help="machine readable output")
     args = parser.parse_args(argv)
+
+    if args.command == "ui":
+        from .ui import main as ui_main
+
+        return ui_main([])
 
     report = doctor()
     if args.json:

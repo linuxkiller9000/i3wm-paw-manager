@@ -154,3 +154,39 @@ class I3Document(Document):
             for e in self.entries()
             if e.key in ("bindsym", "bindcode", "bind")
         ]
+
+def insert_directive(doc: "I3Document", name: str, args: str) -> "I3Document":
+    """Add a directive line, before any block, so it lands at the top level.
+
+    Appending to the end of the file would land inside a trailing ``bar { }``
+    or ``mode { }`` block and change its meaning, so the new line goes just
+    before the first block opener.
+    """
+    new = Directive(
+        prefix="",
+        name=name,
+        sep=" " if args else "",
+        args=args,
+        suffix="",
+        eol="\n",
+        block=(),
+        kind="directive",
+    )
+    nodes = list(doc.nodes)
+    for index, node in enumerate(nodes):
+        if isinstance(node, Directive) and node.kind == "block_open":
+            nodes.insert(index, new)
+            return I3Document(doc.text, nodes)
+    if nodes and isinstance(nodes[-1], RawLine) and nodes[-1].text == "" and nodes[-1].eol == "":
+        nodes.insert(len(nodes) - 1, new)
+    else:
+        nodes.append(new)
+    return I3Document(doc.text, nodes)
+
+
+def delete_node(doc: "I3Document", node: object) -> "I3Document":
+    """Remove one directive line, leaving everything else untouched."""
+    nodes = [n for n in doc.nodes if n is not node]
+    if len(nodes) == len(doc.nodes):
+        raise KeyError("node is not part of this document")
+    return I3Document(doc.text, nodes)

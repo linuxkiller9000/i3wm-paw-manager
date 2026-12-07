@@ -1,0 +1,320 @@
+"""The window: a sidebar of pages, and one apply pipeline behind all of them.
+
+Nothing is written until Review and apply. Review builds the candidate text for
+every staged change, hands each file to ``i3 -C`` on a temporary probe, and only
+then offers to apply. Apply writes the files atomically, keeps the backup
+history, and rolls every file back if one of them fails.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..schema.i3 import GROUPS
+from .colours_page import ColoursPage
+from .settings_page import GroupPage
+from .variables_page import VariablesPage
+
+def _stylesheet() -> Path | None:
+    """style.qss ships at the repo root; look there as well as beside the module."""
+    here = Path(__file__).resolve()
+    for candidate in (
+        here.with_name("style.qss"),
+        here.parents[3] / "style.qss",
+        here.parents[2] / "style.qss",
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _arrow_icons() -> dict[str, str]:
+    """Draw the little up/down triangles QSS cannot draw on its own.
+
+    Qt's stylesheet language has no triangle primitive, and the border trick
+    renders as a dash. Two 9x6 PNGs drawn with QPainter cost nothing and keep
+    the controls legible on the dark background.
+    """
+    import tempfile
+
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtGui import QColor, QPainter, QPixmap, QPolygon
+
+    folder = Path(tempfile.mkdtemp(prefix="i3paw-icons-"))
+    paths: dict[str, str] = {}
+    for name, pointing_up in (("up", True), ("down", False)):
+        pixmap = QPixmap(9, 6)
+        pixmap.fill(Qt.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#a6adc8"))
+        points = (
+            [QPoint(0, 5), QPoint(8, 5), QPoint(4, 0)]
+            if pointing_up
+            else [QPoint(0, 0), QPoint(8, 0), QPoint(4, 5)]
+        )
+        painter.drawPolygon(QPolygon(points))
+        painter.end()
+        target = folder / f"{name}.png"
+        pixmap.save(str(target))
+        paths[name] = str(target)
+    return paths
+
+
+STYLE = _stylesheet()
+
+
+class ReviewDialog(QDialog):
+    """The diff and the validator's verdict, before anything is written."""
+
+    def __init__(self, edits, verdicts, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Review changes")
+        self.resize(880, 620)
+        layout = QVBoxLayout(self)
+
+        summary = QLabel(
+            f"{len(edits)} file{'s' if len(edits) != 1 else ''} would change. "
+            "Checked with i3's own config parser before anything is written."
+        )
+        summary.setWordWrap(True)
+        layout.addWidget(summary)
+
+        body = QPlainTextEdit()
+        body.setReadOnly(True)
+        body.setLineWrapMode(QPlainTextEdit.NoWrap)
+        parts: list[str] = []
+        for edit, verdict in zip(edits, verdicts):
+            parts.append(f"=== {edit.path}   ({edit.summary})")
+            parts.append(edit.diff)
+            state = "ok" if verdict.ok else "REJECTED"
+            parts.append(f"--- i3 -C: {state}   {verdict.checked_by}   {verdict.message}".rstrip())
+            parts.append("")
+        body.setPlainText("\n".join(parts))
+        layout.addWidget(body, 1)
+
+        self.buttons = QDialogButtonBox()
+        self.apply_button = QPushButton("Apply")
+        self.apply_button.setEnabled(all(v.ok for v in verdicts))
+        self.buttons.addButton(self.apply_button, QDialogButtonBox.AcceptRole)
+        self.buttons.addButton("Cancel", QDialogButtonBox.RejectRole)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        layout.addWidget(self.buttons)
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, session, guard=None) -> None:
+        super().__init__()
+        self.session = session
+        self.guard = guard
+        self.setWindowTitle("i3paw")
+        self.resize(1180, 760)
+        if STYLE is not None:
+            sheet = STYLE.read_text(encoding="utf-8")
+            for name, path in _arrow_icons().items():
+                sheet = sheet.replace(f"@{name.upper()}@", path)
+            self.setStyleSheet(sheet)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        root.addWidget(self._header())
+
+        middle = QHBoxLayout()
+        middle.setContentsMargins(0, 0, 0, 0)
+        middle.setSpacing(0)
+
+        self.sidebar = QListWidget()
+        self.sidebar.setObjectName("sidebar")
+        self.sidebar.setFixedWidth(210)
+        self.sidebar.setFrameShape(QListWidget.NoFrame)
+        middle.addWidget(self.sidebar)
+
+        self.stack = QStackedWidget()
+        middle.addWidget(self.stack, 1)
+        root.addLayout(middle, 1)
+
+        root.addWidget(self._footer())
+
+        self.pages: list[object] = []
+        self._build_pages()
+
+        self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.sidebar.setCurrentRow(0)
+        self._update_staged()
+
+    # -- chrome -----------------------------------------------------------
+    def _header(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("header")
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(18, 12, 18, 12)
+        row.setSpacing(12)
+
+        title = QLabel("i3paw")
+        title.setObjectName("appTitle")
+        row.addWidget(title)
+
+        path = self.session.primary
+        where = QLabel(str(path) if path else "no i3 config found")
+        where.setObjectName("pathLabel")
+        row.addWidget(where, 1)
+
+        self.state_label = QLabel("")
+        self.state_label.setObjectName("stateLabel")
+        row.addWidget(self.state_label)
+        return bar
+
+    def _footer(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("footer")
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(18, 10, 18, 10)
+        row.setSpacing(10)
+
+        self.staged_label = QLabel("No changes")
+        self.staged_label.setObjectName("stagedLabel")
+        row.addWidget(self.staged_label, 1)
+
+        self.revert_button = QPushButton("Discard")
+        self.revert_button.setEnabled(False)
+        self.revert_button.clicked.connect(self.reload)
+        row.addWidget(self.revert_button)
+
+        self.review_button = QPushButton("Review and apply")
+        self.review_button.setObjectName("primaryButton")
+        self.review_button.setEnabled(False)
+        self.review_button.clicked.connect(self.review)
+        row.addWidget(self.review_button)
+        return bar
+
+    def _build_pages(self) -> None:
+        for group in GROUPS:
+            if group.name == "Variables":
+                # The Variables page below owns these; the schema group only
+                # lists them as read-only placeholders.
+                continue
+            self._add_page(group.name, GroupPage(self.session, group))
+        self.colours_page = ColoursPage(self.session)
+        self._add_page("Colours", self.colours_page)
+        self.variables_page = VariablesPage(self.session)
+        self._add_page("Variables", self.variables_page)
+
+    def _add_page(self, title: str, page) -> None:
+        self.stack.addWidget(page)
+        self.pages.append(page)
+        item = QListWidgetItem(title)
+        self.sidebar.addItem(item)
+        if hasattr(page, "edited"):
+            page.edited.connect(self._update_staged)
+
+    # -- staging ----------------------------------------------------------
+    @staticmethod
+    def _page_changes(page) -> list:
+        if hasattr(page, "changes"):
+            return list(page.changes().items())
+        if hasattr(page, "colours"):
+            return list(page.colours())
+        if hasattr(page, "variables"):
+            return list(page.variables()) + list(getattr(page, "renames", []))
+        return []
+
+    def staged(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for index, page in enumerate(self.pages):
+            number = len(self._page_changes(page))
+            if number:
+                counts[self.sidebar.item(index).text()] = number
+        return counts
+
+    def _update_staged(self) -> None:
+        counts = self.staged()
+        total = sum(counts.values())
+        self.review_button.setEnabled(bool(total))
+        self.revert_button.setEnabled(bool(total))
+        if not total:
+            self.staged_label.setText("No changes")
+            self.state_label.setText("")
+            return
+        where = ", ".join(f"{name} ({count})" for name, count in counts.items())
+        self.staged_label.setText(f"{total} staged change{'s' if total != 1 else ''}: {where}")
+        self.state_label.setText("unsaved")
+
+    # -- apply ------------------------------------------------------------
+    def plan(self):
+        changes: dict[str, str] = {}
+        colours: list[tuple[object, str]] = []
+        variables: list[tuple[str, str]] = []
+        renames: list[tuple[str, str]] = []
+        for page in self.pages:
+            if hasattr(page, "changes"):
+                changes.update(page.changes())
+            if hasattr(page, "colours"):
+                colours.extend(page.colours())
+            if hasattr(page, "variables"):
+                variables.extend(page.variables())
+                renames.extend(getattr(page, "renames", []))
+        return self.session.plan_mixed(
+            changes=changes, colours=colours, variables=variables, renames=renames
+        )
+
+    def review(self) -> None:
+        try:
+            edits = self.plan()
+        except (KeyError, ValueError) as error:
+            QMessageBox.warning(self, "Cannot build the change", str(error))
+            return
+        if not edits:
+            self._update_staged()
+            return
+        verdicts = [self.session.validate_edit(edit) for edit in edits]
+        dialog = ReviewDialog(edits, verdicts, self)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        try:
+            result = self.session.apply(edits)
+        except Exception as error:  # noqa: BLE001 - shown to the user, not swallowed
+            QMessageBox.critical(self, "Apply failed", str(error))
+            self.reload()
+            return
+        message = "Applied."
+        if getattr(result, "reloaded", False):
+            message += " i3 reloaded."
+        self.state_label.setText("applied")
+        self.staged_label.setText(message)
+        self.reload(quiet=True)
+
+    def reload(self, quiet: bool = False) -> None:
+        self.session.load()
+        while self.stack.count():
+            widget = self.stack.widget(0)
+            self.stack.removeWidget(widget)
+            widget.deleteLater()
+        self.pages = []
+        self.sidebar.clear()
+        self._build_pages()
+        self.sidebar.setCurrentRow(0)
+        if not quiet:
+            self.staged_label.setText("No changes")
+        self._update_staged()

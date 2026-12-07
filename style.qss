@@ -1,29 +1,68 @@
+/* i3paw. Dark by default: it sits next to a terminal, not a file manager. */
+
 QWidget {
     background-color: #1e1e2e;
     color: #cdd6f4;
-    font-family: "JetBrains Mono", "Sans";
+    font-family: "JetBrains Mono", "Noto Sans", sans-serif;
+    font-size: 12px;
+}
+
+QMainWindow, QDialog {
+    background-color: #1e1e2e;
+}
+
+/* -- chrome ------------------------------------------------------------ */
+
+#header {
+    background-color: #181825;
+    border-bottom: 1px solid #313244;
+}
+
+#appTitle {
+    color: #89b4fa;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+#pathLabel {
+    color: #6c7086;
+    font-family: "JetBrains Mono", monospace;
+}
+
+#stateLabel {
+    color: #f9e2af;
+}
+
+#footer {
+    background-color: #181825;
+    border-top: 1px solid #313244;
+}
+
+#stagedLabel {
+    color: #a6adc8;
 }
 
 #sidebar {
     background-color: #181825;
     border-right: 1px solid #313244;
-}
-
-#title {
-    font-weight: bold;
-    font-size: 18px;
-    padding: 20px;
-    color: #89b4fa;
+    padding: 8px 6px;
 }
 
 QListWidget {
     border: none;
     background: transparent;
+    outline: none;
 }
 
 QListWidget::item {
-    padding: 10px;
+    padding: 8px 10px;
     border-radius: 5px;
+    color: #a6adc8;
+}
+
+QListWidget::item:hover {
+    background-color: #24273a;
+    color: #cdd6f4;
 }
 
 QListWidget::item:selected {
@@ -31,12 +70,169 @@ QListWidget::item:selected {
     color: #11111b;
 }
 
+/* -- pages ------------------------------------------------------------- */
+
+#pageTitle {
+    color: #cdd6f4;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+#pageBlurb {
+    color: #7f849c;
+    padding-bottom: 4px;
+}
+
+#sectionTitle {
+    color: #89b4fa;
+    font-weight: bold;
+    padding: 12px 0 4px 0;
+}
+
+/* -- rows -------------------------------------------------------------- */
+
+#settingRow {
+    border-bottom: 1px solid #262637;
+    background-color: transparent;
+}
+
+#settingRow[staged="true"] {
+    background-color: #2a2735;
+    border-left: 3px solid #f9e2af;
+}
+
+QLabel {
+    background: transparent;
+}
+
+QLabel:disabled {
+    color: #585b70;
+}
+
+/* -- controls ---------------------------------------------------------- */
+
+QLineEdit, QSpinBox, QComboBox {
+    background-color: #11111b;
+    border: 1px solid #313244;
+    border-radius: 4px;
+    padding: 4px 6px;
+    selection-background-color: #89b4fa;
+    selection-color: #11111b;
+    min-height: 20px;
+}
+
+QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
+    border: 1px solid #89b4fa;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 18px;
+    border-left: 1px solid #313244;
+    background: #24273a;
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+QComboBox::down-arrow {
+    image: url("@DOWN@");
+    width: 9px;
+    height: 6px;
+}
+
+QSpinBox::up-button, QSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 16px;
+    background: #24273a;
+    border-left: 1px solid #313244;
+}
+
+QSpinBox::up-button {
+    subcontrol-position: top right;
+    border-top-right-radius: 4px;
+}
+
+QSpinBox::down-button {
+    subcontrol-position: bottom right;
+    border-bottom-right-radius: 4px;
+}
+
+QSpinBox::up-arrow {
+    image: url("@UP@");
+    width: 9px;
+    height: 6px;
+}
+
+QSpinBox::down-arrow {
+    image: url("@DOWN@");
+    width: 9px;
+    height: 6px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #181825;
+    border: 1px solid #313244;
+    selection-background-color: #89b4fa;
+    selection-color: #11111b;
+}
+
 QPushButton {
     background-color: #313244;
+    border: 1px solid #45475a;
     border-radius: 5px;
-    padding: 8px;
+    padding: 6px 14px;
 }
 
 QPushButton:hover {
     background-color: #45475a;
+}
+
+QPushButton:disabled {
+    background-color: #24273a;
+    color: #585b70;
+    border-color: #313244;
+}
+
+#primaryButton {
+    background-color: #89b4fa;
+    color: #11111b;
+    font-weight: bold;
+    border: none;
+    padding: 7px 18px;
+}
+
+#primaryButton:hover {
+    background-color: #b4befe;
+}
+
+#primaryButton:disabled {
+    background-color: #313244;
+    color: #585b70;
+}
+
+/* -- review ------------------------------------------------------------ */
+
+QPlainTextEdit {
+    background-color: #11111b;
+    border: 1px solid #313244;
+    border-radius: 4px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+}
+
+QScrollBar:vertical {
+    background: #181825;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #45475a;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::add-line, QScrollBar::sub-line {
+    height: 0;
 }

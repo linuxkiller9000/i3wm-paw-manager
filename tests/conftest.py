@@ -7,6 +7,7 @@ from the brief, and ``tests/test_no_live_config.py`` enforces it.
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -113,3 +114,17 @@ def write_config(home: Path, tool: str, text: str | None = None) -> Path:
 def copy_tree(src: Path, dst: Path) -> Path:
     shutil.copytree(src, dst)
     return dst
+
+
+def pytest_configure(config):
+    """The UI tests render offscreen; there is no display here."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    """One QApplication for every UI test; Qt refuses a second one."""
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    yield app
