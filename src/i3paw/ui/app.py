@@ -8,6 +8,7 @@ from ..config import paths
 from ..config.backup import Guard
 from ..tools.i3 import I3Session
 from ..tools.picom import PicomSession
+from ..tools.polybar import PolybarSession
 
 
 def build(*, env: dict[str, str] | None = None, home: str | None = None):
@@ -28,6 +29,15 @@ def build_picom(*, env: dict[str, str] | None = None, home: str | None = None):
     return PicomSession(discovery, Guard(env=env, home=home))
 
 
+def build_polybar(*, env: dict[str, str] | None = None, home: str | None = None):
+    """The polybar session, when there is a polybar config to edit."""
+    found = paths.discover_all(env=env, home=home)
+    discovery = found.get("polybar")
+    if discovery is None or discovery.primary is None or not discovery.exists:
+        return None
+    return PolybarSession(discovery, Guard(env=env, home=home))
+
+
 def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
@@ -36,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName("i3paw")
     session = build()
-    window = MainWindow(session, session.guard, picom=build_picom())
+    window = MainWindow(
+        session, session.guard, picom=build_picom(), polybar=build_polybar()
+    )
     window.show()
     return app.exec()

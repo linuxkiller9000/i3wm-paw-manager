@@ -124,11 +124,12 @@ class ReviewDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, session, guard=None, picom=None) -> None:
+    def __init__(self, session, guard=None, picom=None, polybar=None) -> None:
         super().__init__()
         self.session = session
         self.guard = guard
         self.picom = picom
+        self.polybar = polybar
         self.setWindowTitle("i3paw")
         self.resize(1180, 760)
         if STYLE is not None:
@@ -163,6 +164,7 @@ class MainWindow(QMainWindow):
 
         self.pages: list[object] = []
         self.picom_pages: list[object] = []
+        self.polybar_pages: list[object] = []
         self._build_pages()
 
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -228,6 +230,12 @@ class MainWindow(QMainWindow):
         self._add_page("Modes", self.modes_page)
         self.bar_page = BarPage(self.session)
         self._add_page("Bar", self.bar_page)
+        if self.polybar is not None:
+            from .polybar_bar_page import PolybarBarPage
+
+            self.polybar_bar_page = PolybarBarPage(self.polybar)
+            self._add_page("Polybar", self.polybar_bar_page)
+            self.polybar_pages = [self.polybar_bar_page]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -313,7 +321,7 @@ class MainWindow(QMainWindow):
         variables: list[tuple[str, str]] = []
         renames: list[tuple[str, str]] = []
         for page in self.pages:
-            if page in self.picom_pages:
+            if page in self.picom_pages or page in self.polybar_pages:
                 continue
             if hasattr(page, "changes"):
                 changes.update(page.changes())
@@ -335,6 +343,12 @@ class MainWindow(QMainWindow):
                 f"changes from more than one page touch {names}. "
                 "Apply the binding changes first, then the rest."
             )
+        polybar_edits = self._plan_polybar()
+        if polybar_edits and (line_edits or binding_edits):
+            raise ValueError(
+                "the polybar changes are restarted and checked on their own. "
+                "Apply them first, then the rest."
+            )
         picom_edits = self._plan_picom()
         paths = {edit.path for edit in picom_edits} & {
             edit.path for edit in line_edits + binding_edits
@@ -345,7 +359,13 @@ class MainWindow(QMainWindow):
                 f"changes from more than one page touch {names}. "
                 "Apply the picom changes on their own."
             )
-        return line_edits + binding_edits + picom_edits
+        return line_edits + binding_edits + picom_edits + polybar_edits
+
+    def _plan_polybar(self) -> list:
+        """Everything staged in the polybar bar editor, as one edit of one file."""
+        if self.polybar is None or not self.polybar_pages:
+            return []
+        return self.polybar_bar_page.plan()
 
     def _plan_picom(self) -> list:
         """Everything staged in the four picom pages, as one edit of one file."""
@@ -375,18 +395,21 @@ class MainWindow(QMainWindow):
         if not edits:
             self._update_staged()
             return
-        verdicts = [self.session.validate_edit(edit) for edit in edits]
+        owner = self._owner(edits)
+        verdicts = [owner.validate_edit(edit) for edit in edits]
         dialog = ReviewDialog(edits, verdicts, self)
         if dialog.exec() != QDialog.Accepted:
             return
         try:
-            result = self.session.apply(edits)
+            result = owner.apply(edits)
         except Exception as error:  # noqa: BLE001 - shown to the user, not swallowed
             QMessageBox.critical(self, "Apply failed", str(error))
             self.reload()
             return
         message = "Applied."
-        if getattr(result, "reloaded", False):
+        if owner is self.polybar:
+            message += " polybar was restarted; had it come back without a bar, the file would have been put back."
+        elif getattr(result, "reloaded", False):
             message += " i3 reloaded."
         if self.picom is not None and any(str(e.path) == str(self.picom.primary) for e in edits):
             message += " picom is not restarted for you; send it SIGUSR1 to pick the file up."
@@ -394,16 +417,31 @@ class MainWindow(QMainWindow):
         self.staged_label.setText(message)
         self.reload(quiet=True)
 
+    def _owner(self, edits):
+        """Which session applies these edits: the one whose file they are.
+
+        polybar's apply restarts the bar and puts the file back when no bar
+        comes up, so its edits cannot go through the i3 session.
+        """
+        if self.polybar is not None and edits:
+            files = {str(path) for path in self.polybar.paths}
+            if {str(edit.path) for edit in edits} <= files:
+                return self.polybar
+        return self.session
+
     def reload(self, quiet: bool = False) -> None:
         self.session.load()
         if self.picom is not None:
             self.picom.load()
+        if self.polybar is not None:
+            self.polybar.load()
         while self.stack.count():
             widget = self.stack.widget(0)
             self.stack.removeWidget(widget)
             widget.deleteLater()
         self.pages = []
         self.picom_pages = []
+        self.polybar_pages = []
         self.sidebar.clear()
         self._build_pages()
         self.sidebar.setCurrentRow(0)

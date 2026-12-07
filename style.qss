@@ -96,6 +96,14 @@ QListWidget::item:selected {
     background-color: transparent;
 }
 
+#badgeLabel {
+    color: #7f849c;
+    font-size: 11px;
+    padding: 1px 6px;
+    border: 1px solid #313244;
+    border-radius: 7px;
+}
+
 #settingRow[staged="true"] {
     background-color: #2a2735;
     border-left: 3px solid #f9e2af;

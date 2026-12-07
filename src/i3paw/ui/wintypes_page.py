@@ -99,7 +99,9 @@ class WintypesPage(QWidget):
                 grid.addWidget(cell, row, column)
                 key = (wintype, option.name)
                 self.cells[key] = cell
-                self._initial[key] = literal.strip() if literal is not None else None
+                # Compare against what the cell shows, not the literal: a bool
+                # written as false is shown as no, and that is not an edit.
+                self._initial[key] = self._read(cell)
 
         grid.setColumnStretch(len(schema.WINTYPE_OPTIONS) + 1, 1)
         box.addLayout(grid)

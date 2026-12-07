@@ -220,6 +220,51 @@ def font_parts(value: str) -> tuple[str, str, str]:
     return family, rest, offset
 
 
+def font_size(descriptors: str) -> str:
+    """The size= token out of a font's descriptor list, or ""."""
+    for part in descriptors.split(":"):
+        part = part.strip()
+        if part.startswith("size="):
+            return part[5:]
+    return ""
+
+
+def font_set_size(descriptors: str, size: str) -> str:
+    """Put size=N back where it was, keeping every other descriptor in order."""
+    kept: list[str] = []
+    placed = False
+    for part in descriptors.split(":"):
+        part = part.strip()
+        if not part:
+            continue
+        if part.startswith("size="):
+            if size:
+                kept.append(f"size={size}")
+            placed = True
+        else:
+            kept.append(part)
+    if size and not placed:
+        kept.append(f"size={size}")
+    return ":".join(kept)
+
+
+def font_value(family: str, descriptors: str, offset: str) -> str:
+    """Family:descriptors;offset, with an offset of 0 written as no offset.
+
+    An empty family gives an empty value rather than an invented family name:
+    the check refuses a font with no family, and that is a better answer than
+    writing one nobody chose.
+    """
+    text = family.strip()
+    if not text:
+        return ""
+    if descriptors.strip():
+        text += ":" + descriptors.strip()
+    if offset.strip() and offset.strip().lstrip("-").isdigit() and offset.strip() != "0":
+        text += ";" + offset.strip()
+    return text
+
+
 def font_problems(value: str) -> list[str]:
     family, _rest, offset = font_parts(value)
     problems: list[str] = []

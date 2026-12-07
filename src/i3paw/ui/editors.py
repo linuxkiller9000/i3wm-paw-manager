@@ -57,8 +57,12 @@ class ColourButton(QPushButton):
         return self._value
 
     def set_value(self, value: str) -> None:
+        """A value picked in the dialog: painted and announced."""
+        if value == self._value:
+            return
         self._value = value
         self._paint()
+        self.changed.emit(value)
 
     def set_text_value(self, value: str) -> None:
         """Accept a value typed elsewhere (for example from the config file)."""
@@ -101,7 +105,17 @@ class SettingRow(QFrame):
 
         self.control = self._build(setting, value)
         self.control.setMaximumWidth(460)
-        layout.addWidget(self.control, 1)
+        if isinstance(self.control, ColourButton):
+            # A swatch stays a swatch; only the fields stretch.
+            layout.addWidget(self.control)
+            layout.addStretch(1)
+        else:
+            layout.addWidget(self.control, 1)
+
+        self.badge = QLabel("")
+        self.badge.setObjectName("badgeLabel")
+        self.badge.setVisible(False)
+        layout.addWidget(self.badge)
 
         self.state = QLabel("")
         self.state.setFixedWidth(14)
@@ -126,6 +140,10 @@ class SettingRow(QFrame):
         if setting.kind == BOOL:
             combo = QComboBox()
             combo.addItems([UNSET, "yes", "no"])
+            if value and value not in ("yes", "no"):
+                # polybar and dunst also take true/false/1/0. Keep whatever the
+                # file says selectable rather than showing it as not set.
+                combo.addItem(value)
             self._select(combo, value)
             combo.currentTextChanged.connect(self._emit)
             return combo
@@ -191,7 +209,7 @@ class SettingRow(QFrame):
             return button
 
         field = QLineEdit(value or "")
-        field.setPlaceholderText(setting.help or setting.name)
+        field.setPlaceholderText(setting.help or "")
         field.textChanged.connect(self._emit)
         return field
 
@@ -244,6 +262,11 @@ class SettingRow(QFrame):
 
     def key(self) -> str:
         return self._key
+
+    def set_badge(self, text: str) -> None:
+        """A quiet note beside the row, for a value that came from somewhere else."""
+        self.badge.setText(text)
+        self.badge.setVisible(bool(text))
 
     def is_staged(self) -> bool:
         """Only a control the user actually touched counts as a change.

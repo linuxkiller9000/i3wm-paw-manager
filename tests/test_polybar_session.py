@@ -151,3 +151,14 @@ def test_a_restart_that_leaves_a_bar_keeps_the_change(tmp_path):
     assert result.ok
     assert "height = 30" in session.primary.read_text()
     assert (session.primary.parent / "config.ini.bak").is_file()
+
+
+def test_a_font_is_split_and_put_back_together_without_losing_anything():
+    family, rest, offset = schema.font_parts("Font Awesome 6 Free:style=Solid:size=10;3")
+    assert (family, rest, offset) == ("Font Awesome 6 Free", "style=Solid:size=10", "3")
+    assert schema.font_size(rest) == "10"
+    assert schema.font_set_size(rest, "12") == "style=Solid:size=12"
+    assert schema.font_set_size(rest, "") == "style=Solid"
+    assert schema.font_value(family, rest, offset) == "Font Awesome 6 Free:style=Solid:size=10;3"
+    assert schema.font_value("Iosevka", "", "0") == "Iosevka"
+    assert schema.font_value("", "style=Solid", "2") == "", "no family, no invented name"

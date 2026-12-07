@@ -107,22 +107,26 @@ class PolybarSession:
     def modules(self) -> list[str]:
         return [name.split("/", 1)[1] for name in self._doc().sections() if name.startswith("module/")]
 
-    def _raw(self, section: str, key: str) -> str | None:
+    def raw(self, section: str, key: str) -> str | None:
         found = [e for e in self._doc().entries() if e.section == section and e.key == key]
         return found[-1].value if found else None
 
-    def value(self, setting, bar: str | None = None) -> str | None:
-        """The value polybar would use, following inherit = bar/other."""
+    def source(self, setting, bar: str | None = None) -> str | None:
+        """Which section the effective value is written in, following inherit."""
         section = bar or (self.bars()[0] if self.bars() else None)
         seen: set[str] = set()
         while section and section not in seen:
             seen.add(section)
-            raw = self._raw(section, setting.name)
-            if raw is not None:
-                return raw
-            parent = self._raw(section, "inherit")
+            if self.raw(section, setting.name) is not None:
+                return section
+            parent = self.raw(section, "inherit")
             section = parent if parent and parent.startswith("bar/") else None
         return None
+
+    def value(self, setting, bar: str | None = None) -> str | None:
+        """The value polybar would use, following inherit = bar/other."""
+        found = self.source(setting, bar)
+        return None if found is None else self.raw(found, setting.name)
 
     def values(self, bar: str | None = None) -> dict[str, str | None]:
         return {setting.name: self.value(setting, bar) for setting in schema.ALL}
@@ -180,7 +184,7 @@ class PolybarSession:
                         return Validation(False, "schema", f"{entry.key}: {problems[0]}")
             modules = set(self.modules())
             for key in ("modules-left", "modules-center", "modules-right"):
-                for name_ in (self._raw(name, key) or "").split():
+                for name_ in (self.raw(name, key) or "").split():
                     if name_ and name_ not in modules:
                         warnings.append(f"{name_}: {key} names a module with no [module/{name_}] section")
             ipc = self.value(schema.BY_KEY["enable-ipc"], name) or ""

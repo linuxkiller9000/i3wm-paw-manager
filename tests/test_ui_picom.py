@@ -155,3 +155,9 @@ def test_the_animations_page_only_offers_the_options_the_preset_takes(window):
     assert set(page.fields) == {"duration"}
     page.preset.setCurrentText("slide-in")
     assert set(page.fields) == {"direction", "duration"}
+
+
+def test_a_bool_written_as_false_is_not_a_staged_change(window):
+    """The fixture writes shadow = false; the cell shows no. That is not an edit."""
+    assert window.wintypes_page.cells_changed() == {}
+    assert window.staged() == {}
