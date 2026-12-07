@@ -228,3 +228,43 @@ def test_the_check_names_an_option_this_module_does_not_read(tmp_path):
     verdict = session.validate_edit(edit)
     assert verdict.ok
     assert any("label-nonsense" in warning and "internal/cpu" in warning for warning in verdict.warnings)
+
+
+def test_a_strftime_key_is_never_treated_as_a_format_string():
+    """The date module's date and time are strftime, so %H is an hour, not a tag.
+
+    A format editor that offers the tag palette on these turns the clock into
+    the literal text "%H", which breaks the bar without breaking polybar.
+    """
+    from i3paw.schema import modules as module_schema
+
+    date = module_schema.BY_NAME["date"]
+    for key in ("date", "date-alt", "time", "time-alt"):
+        assert module_schema.is_strftime(date, key), key
+        assert not module_schema.is_format_key(date, key), key
+    assert module_schema.is_format_key(date, "format")
+    assert "time" not in module_schema.format_keys(date)
+    assert "format" in module_schema.format_keys(date)
+    assert module_schema.is_strftime(module_schema.BY_NAME["battery"], "time-format")
+
+
+def test_tags_are_read_from_the_string_and_unknown_ones_are_only_marked():
+    from i3paw.schema import modules as module_schema
+
+    cpu = module_schema.BY_NAME["cpu"]
+    text = "<label> <ramp-coreload> <nonsense>"
+    assert module_schema.format_tags(text) == ("label", "ramp-coreload", "nonsense")
+    assert module_schema.format_tags("%H:%M %{F#fff}text") == ()
+    marked = module_schema.unknown_tags(cpu, text, ("label", "ramp-coreload"))
+    assert marked == ("nonsense",), "a tag the module does not document is marked, not refused"
+
+
+def test_each_module_offers_the_tags_its_documentation_lists():
+    from i3paw.schema import modules as module_schema
+
+    cpu = module_schema.BY_NAME["cpu"]
+    assert "ramp-coreload" in module_schema.documented_tags(cpu)
+    assert module_schema.unknown_tags(cpu, "<label> <nonsense>", module_schema.documented_tags(cpu)) == (
+        "nonsense",
+    )
+    assert module_schema.documented_tags(module_schema.BY_NAME["date"]) == ("label",)

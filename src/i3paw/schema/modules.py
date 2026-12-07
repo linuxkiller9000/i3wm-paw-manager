@@ -326,6 +326,77 @@ XWORKSPACES = Module(
     ),
 )
 
+# The keys whose value is a strftime string rather than a polybar format
+# string. A format editor that treats %H as a tag turns the clock into the
+# literal text "%H", which is the quiet kind of damage this list exists to stop.
+STRFTIME_KEYS = {
+    "date": frozenset({"date", "date-alt", "time", "time-alt"}),
+    "battery": frozenset({"time-format"}),
+}
+
+# The keys whose value polybar parses as a format string, and therefore the
+# only ones the tag palette may run on.
+FORMAT_PREFIXES = ("format", "label", "icon", "ramp", "bar")
+
+
+def is_strftime(module: "Module", key: str) -> bool:
+    return key in STRFTIME_KEYS.get(module.name, frozenset())
+
+
+def is_format_key(module: "Module", key: str) -> bool:
+    """Whether polybar reads this key as a format string with tags in it."""
+    if is_strftime(module, key):
+        return False
+    if key.endswith(("-foreground", "-background", "-underline", "-padding", "-width")):
+        return False
+    return key.startswith(FORMAT_PREFIXES)
+
+
+def format_keys(module: "Module") -> tuple[str, ...]:
+    return tuple(setting.name for setting in module.settings if is_format_key(module, setting.name))
+
+
+def format_tags(text: str) -> tuple[str, ...]:
+    """The <tag> names in a format string, in order, without duplicates."""
+    import re
+
+    found: list[str] = []
+    for name in re.findall(r"<([a-z0-9-]+)>", text or ""):
+        if name not in found:
+            found.append(name)
+    return tuple(found)
+
+
+def unknown_tags(module: "Module", text: str, documented: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """Tags in the text that the module does not document.
+
+    polybar prints a tag it does not know as the literal text, so these are
+    marked rather than refused.
+    """
+    known = set(documented)
+    return tuple(tag for tag in format_tags(text) if tag not in known)
+
+# The tags each module's format string may use, from the documentation's own
+# tag lists. The palette offers these; a tag outside the list is marked, not refused,
+# because polybar accepts it and prints it literally.
+DOCUMENTED_TAGS: dict[str, tuple[str, ...]] = {
+    'cpu': ('label', 'bar-load', 'ramp-load', 'ramp-coreload', 'label-warn'),
+    'memory': ('label', 'bar-used', 'bar-free', 'ramp-used', 'ramp-free', 'bar-swap-used', 'bar-swap-free', 'ramp-swap-used', 'ramp-swap-free', 'label-warn'),
+    'date': ('label',),
+    'battery': ('label-charging', 'bar-capacity', 'ramp-capacity', 'animation-charging', 'label-discharging', 'animation-discharging', 'label-full', 'label-low', 'animation-low'),
+    'network': ('label-connected', 'ramp-signal', 'label-disconnected', 'label-packetloss', 'animation-packetloss'),
+    'pulseaudio': ('label-volume', 'ramp-volume', 'bar-volume', 'label-muted'),
+    'backlight': ('label', 'ramp', 'bar'),
+    'i3': ('label', 'icon', 'label-state', 'label-mode'),
+    'xworkspaces': ('desktop-name', 'icon', 'label-monitor', 'label-state'),
+}
+
+
+def documented_tags(module: Module) -> tuple[str, ...]:
+    """The tags the module documents for its format strings."""
+    return DOCUMENTED_TAGS.get(module.name, ())
+
+
 MODULES: tuple[Module, ...] = (CPU, MEMORY, DATE, BATTERY, NETWORK, PULSEAUDIO, BACKLIGHT, I3, XWORKSPACES)
 BY_NAME = {module.name: module for module in MODULES}
 BY_TYPE = {module.type: module for module in MODULES}
