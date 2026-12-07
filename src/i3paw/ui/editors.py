@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QDoubleSpinBox,
     QColorDialog,
     QComboBox,
     QFrame,
@@ -16,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..schema.model import BOOL, COLOR, ENUM, INT, MODIFIER, SIZE, Setting
+from ..schema.model import BOOL, COLOR, ENUM, FLOAT, INT, MODIFIER, SIZE, Setting
 
 UNSET = "(not set)"
 
@@ -63,6 +64,13 @@ class ColourButton(QPushButton):
         """Accept a value typed elsewhere (for example from the config file)."""
         self._value = value
         self._paint()
+
+
+def _decimals(value: str | None) -> int:
+    """Show a number with as many decimals as it was written with, 2 to 6."""
+    if value and "." in value:
+        return max(2, min(6, len(value.split(".", 1)[1].strip())))
+    return 2
 
 
 class SettingRow(QFrame):
@@ -141,6 +149,23 @@ class SettingRow(QFrame):
                     pass
             spin.valueChanged.connect(self._emit)
             return spin
+        if setting.kind == FLOAT:
+            spin = QDoubleSpinBox()
+            spin.setDecimals(_decimals(value))
+            spin.setSingleStep(0.05)
+            spin.setRange(
+                float(setting.minimum) if setting.minimum is not None else 0.0,
+                float(setting.maximum) if setting.maximum is not None else 100000.0,
+            )
+            if setting.unit:
+                spin.setSuffix(setting.unit)
+            if value:
+                try:
+                    spin.setValue(float(value))
+                except ValueError:
+                    pass
+            spin.valueChanged.connect(self._emit)
+            return spin
         if setting.kind == SIZE:
             holder = QWidget()
             row = QHBoxLayout(holder)
@@ -197,6 +222,8 @@ class SettingRow(QFrame):
             return None if text == UNSET else text
         if isinstance(self.control, QSpinBox):
             return str(self.control.value())
+        if isinstance(self.control, QDoubleSpinBox):
+            return f"{self.control.value():g}"
         if isinstance(self.control, QLineEdit):
             return self.control.text().strip() or None
         if isinstance(self.control, ColourButton):

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 ENUM = "enum"
 BOOL = "bool"
 INT = "int"
+FLOAT = "float"
 SIZE = "size"
 COLOR = "color"
 MODIFIER = "modifier"
@@ -29,6 +30,7 @@ READONLY = "readonly"
 COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 SIZE_RE = re.compile(r"^-?\d+\s*x\s*-?\d+$")
 INT_RE = re.compile(r"^-?\d+$")
+FLOAT_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
 MODIFIER_RE = re.compile(r"^(?:Mod[1-5]|Shift|Control|Ctrl|Mod4)(?:\+(?:Mod[1-5]|Shift|Control|Ctrl))?$")
 
 TRUTHY = {"1", "yes", "true", "on", "enable", "active"}
@@ -56,6 +58,8 @@ class Setting:
     block: tuple[str, ...] = ()  # e.g. ('bar', 'colors')
     colors: int = 1  # for colour settings: how many values on the line
     pattern: str = ""  # optional regex a free-text value must match
+    note: str = ""  # a caveat shown next to the control
+    deprecated: bool = False  # the tool warns about this one
 
     @property
     def doc_url(self) -> str:
@@ -87,6 +91,15 @@ def validate(setting: Setting, text: str) -> str | None:
         if not INT_RE.match(value):
             return f"{setting.name}: expected a whole number"
         number = int(value)
+        if setting.minimum is not None and number < setting.minimum:
+            return f"{setting.name}: must be at least {setting.minimum}"
+        if setting.maximum is not None and number > setting.maximum:
+            return f"{setting.name}: must be at most {setting.maximum}"
+        return None
+    if setting.kind == FLOAT:
+        if not FLOAT_RE.match(value):
+            return f"{setting.name}: expected a number such as 0.75"
+        number = float(value)
         if setting.minimum is not None and number < setting.minimum:
             return f"{setting.name}: must be at least {setting.minimum}"
         if setting.maximum is not None and number > setting.maximum:

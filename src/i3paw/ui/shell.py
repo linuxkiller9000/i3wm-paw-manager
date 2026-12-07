@@ -95,7 +95,7 @@ class ReviewDialog(QDialog):
 
         summary = QLabel(
             f"{len(edits)} file{'s' if len(edits) != 1 else ''} would change. "
-            "Checked with i3's own config parser before anything is written."
+            "Each file is checked with its own tool before anything is written."
         )
         summary.setWordWrap(True)
         layout.addWidget(summary)
@@ -108,7 +108,7 @@ class ReviewDialog(QDialog):
             parts.append(f"=== {edit.path}   ({edit.summary})")
             parts.append(edit.diff)
             state = "ok" if verdict.ok else "REJECTED"
-            parts.append(f"--- i3 -C: {state}   {verdict.checked_by}   {verdict.message}".rstrip())
+            parts.append(f"--- {verdict.checked_by}: {state}   {verdict.message}".rstrip())
             parts.append("")
         body.setPlainText("\n".join(parts))
         layout.addWidget(body, 1)
@@ -124,10 +124,11 @@ class ReviewDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, session, guard=None) -> None:
+    def __init__(self, session, guard=None, picom=None) -> None:
         super().__init__()
         self.session = session
         self.guard = guard
+        self.picom = picom
         self.setWindowTitle("i3paw")
         self.resize(1180, 760)
         if STYLE is not None:
@@ -161,6 +162,7 @@ class MainWindow(QMainWindow):
         root.addWidget(self._footer())
 
         self.pages: list[object] = []
+        self.picom_pages: list[object] = []
         self._build_pages()
 
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -226,6 +228,26 @@ class MainWindow(QMainWindow):
         self._add_page("Modes", self.modes_page)
         self.bar_page = BarPage(self.session)
         self._add_page("Bar", self.bar_page)
+        if self.picom is not None:
+            from .animations_page import AnimationsPage
+            from .picom_page import PicomPage
+            from .rules_page import RulesPage
+            from .wintypes_page import WintypesPage
+
+            self.picom_page = PicomPage(self.picom)
+            self._add_page("picom", self.picom_page)
+            self.wintypes_page = WintypesPage(self.picom)
+            self._add_page("Window types", self.wintypes_page)
+            self.rules_page = RulesPage(self.picom)
+            self._add_page("Rules", self.rules_page)
+            self.animations_page = AnimationsPage(self.picom)
+            self._add_page("Animations", self.animations_page)
+            self.picom_pages = [
+                self.picom_page,
+                self.wintypes_page,
+                self.rules_page,
+                self.animations_page,
+            ]
         self.colours_page = ColoursPage(self.session)
         self._add_page("Colours", self.colours_page)
         self.variables_page = VariablesPage(self.session)
@@ -291,6 +313,8 @@ class MainWindow(QMainWindow):
         variables: list[tuple[str, str]] = []
         renames: list[tuple[str, str]] = []
         for page in self.pages:
+            if page in self.picom_pages:
+                continue
             if hasattr(page, "changes"):
                 changes.update(page.changes())
             if hasattr(page, "colours"):
@@ -311,7 +335,36 @@ class MainWindow(QMainWindow):
                 f"changes from more than one page touch {names}. "
                 "Apply the binding changes first, then the rest."
             )
-        return line_edits + binding_edits
+        picom_edits = self._plan_picom()
+        paths = {edit.path for edit in picom_edits} & {
+            edit.path for edit in line_edits + binding_edits
+        }
+        if paths:
+            names = ", ".join(sorted(path.name for path in paths))
+            raise ValueError(
+                f"changes from more than one page touch {names}. "
+                "Apply the picom changes on their own."
+            )
+        return line_edits + binding_edits + picom_edits
+
+    def _plan_picom(self) -> list:
+        """Everything staged in the four picom pages, as one edit of one file."""
+        if self.picom is None or not self.picom_pages:
+            return []
+        staged: dict = {}
+        if self.picom_page.changes():
+            staged["options"] = self.picom_page.changes()
+        if self.picom_page.lists():
+            staged["lists"] = self.picom_page.lists()
+        if self.wintypes_page.cells_changed():
+            staged["wintypes"] = self.wintypes_page.cells_changed()
+        if self.rules_page.is_staged():
+            staged["rules"] = self.rules_page.changes()
+        if self.animations_page.is_staged():
+            staged["animations"] = self.animations_page.changes()
+        if not staged:
+            return []
+        return self.picom.plan_mixed(**staged)
 
     def review(self) -> None:
         try:
@@ -335,17 +388,22 @@ class MainWindow(QMainWindow):
         message = "Applied."
         if getattr(result, "reloaded", False):
             message += " i3 reloaded."
+        if self.picom is not None and any(str(e.path) == str(self.picom.primary) for e in edits):
+            message += " picom is not restarted for you; send it SIGUSR1 to pick the file up."
         self.state_label.setText("applied")
         self.staged_label.setText(message)
         self.reload(quiet=True)
 
     def reload(self, quiet: bool = False) -> None:
         self.session.load()
+        if self.picom is not None:
+            self.picom.load()
         while self.stack.count():
             widget = self.stack.widget(0)
             self.stack.removeWidget(widget)
             widget.deleteLater()
         self.pages = []
+        self.picom_pages = []
         self.sidebar.clear()
         self._build_pages()
         self.sidebar.setCurrentRow(0)

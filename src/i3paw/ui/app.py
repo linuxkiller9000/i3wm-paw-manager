@@ -7,6 +7,7 @@ import sys
 from ..config import paths
 from ..config.backup import Guard
 from ..tools.i3 import I3Session
+from ..tools.picom import PicomSession
 
 
 def build(*, env: dict[str, str] | None = None, home: str | None = None):
@@ -18,6 +19,15 @@ def build(*, env: dict[str, str] | None = None, home: str | None = None):
     return I3Session(discovery, guard)
 
 
+def build_picom(*, env: dict[str, str] | None = None, home: str | None = None):
+    """The picom session, when there is a picom config to edit."""
+    found = paths.discover_all(env=env, home=home)
+    discovery = found.get("picom")
+    if discovery is None or discovery.primary is None or not discovery.exists:
+        return None
+    return PicomSession(discovery, Guard(env=env, home=home))
+
+
 def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
@@ -26,6 +36,6 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName("i3paw")
     session = build()
-    window = MainWindow(session, session.guard)
+    window = MainWindow(session, session.guard, picom=build_picom())
     window.show()
     return app.exec()

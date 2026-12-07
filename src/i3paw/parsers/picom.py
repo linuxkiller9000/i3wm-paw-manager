@@ -139,6 +139,25 @@ def _segments(s: str, i: int, stop: str | None) -> tuple[list[object], int]:
             buf.append(s[i:j])
             i = j
             continue
+        if ch in "\"'":
+            # A quoted string is a value, never a name: inside a list it may
+            # contain an = sign (a condition such as "class_g = 'Conky'").
+            if buf:
+                out.append(RawText("".join(buf)))
+                buf = []
+            j = _quoted_end(s, i)
+            out.append(Scalar(s[i:j]))
+            i = j
+            continue
+        if ch in "{([":
+            # A bare group or list is a value too: rules and animations are
+            # lists of groups, and each group is an item with no name.
+            if buf:
+                out.append(RawText("".join(buf)))
+                buf = []
+            value, i = _value(s, i)
+            out.append(value)
+            continue
 
         m = NAME_RE.match(s, i)
         if not m:
