@@ -211,6 +211,33 @@ QPushButton:disabled {
     color: #585b70;
 }
 
+QCheckBox {
+    spacing: 6px;
+}
+
+QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #45475a;
+    border-radius: 3px;
+    background: #11111b;
+}
+
+QCheckBox::indicator:checked {
+    background: #89b4fa;
+    border: 1px solid #89b4fa;
+}
+
+QCheckBox::indicator:hover {
+    border: 1px solid #89b4fa;
+}
+
+#previewLabel {
+    color: #a6adc8;
+    font-family: "JetBrains Mono", monospace;
+    padding: 6px 0;
+}
+
 /* -- review ------------------------------------------------------------ */
 
 QPlainTextEdit {

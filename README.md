@@ -3,10 +3,11 @@
 A setting manager for i3wm: one place to change everything i3's config can do,
 plus picom, plus polybar, plus the notification daemon (dunst).
 
-Status: **phase 0, the config layer.** No window yet. What exists is the part
-that must never be wrong: finding the config files, backing them up, recording
-history, writing atomically, refusing to clobber a hand edit, and undoing a
-change. Everything else is built on top of it.
+Status: **phase 2, the i3 core, keys, modes and the bar.** The window opens on
+`i3paw ui` and covers the i3 config: all 37 config directives, the seven client
+colour classes, the eleven bar colour states, variables with rename across the
+include chain, the keybinding table with a command builder for 25 commands, and
+binding modes. Every candidate is checked by `i3 -C` before it is written.
 
 ## The safety rules this code follows
 
@@ -64,13 +65,16 @@ tests/fixtures/      real-shaped configs for all four tools, with the traps
 
 ## Known limitations
 
-* No GUI yet. Phase 1 is the i3 settings editor on top of this layer.
-* The prototype UI is not runnable until phase 1 wires the real layer. The two
-  modules that could destroy a backup (`config_parser.py`, `backup_manager.py`)
+* picom, polybar and dunst have no window yet; they are phase 3 and 4.
+* The binding editor writes the binding line and the command; it does not yet
+  offer a picker for every keysym name, so unusual keys are typed by hand.
+* Changes staged on two different pages that touch the same file are refused
+  rather than merged: apply one page, then the other.
+* The prototype's destructive modules (`config_parser.py`, `backup_manager.py`)
   and the tabs that imported them are deleted, so nothing in the tree can reach
-  the old backup path. Git history keeps them. What remains is the shell
-  (`ui_main.py`) and the stylesheet (`style.qss`), which phase 1 ports to
-  PySide6 and builds on.
+  the old backup path. Git history keeps them. What remains of the prototype is
+  the shell (`ui_main.py`) and the stylesheet (`style.qss`), which the real
+  window now uses.
 * picom `rules` and `animations` round-trip intact but have no editor yet.
 * dunst and polybar values keep their quotes and spacing verbatim; the editors
   will read and write them in that form.

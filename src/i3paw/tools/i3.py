@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import parsers
+from ..parsers import bindings
 from ..config.apply import ApplyResult, apply_change, preview
 from ..config.atomic import write_bytes_atomic
 from ..config.backup import Guard
@@ -47,6 +48,14 @@ class Edit:
     @property
     def changed(self) -> bool:
         return self.before != self.after
+
+
+@dataclass
+class BindingRow:
+    path: Path
+    entry: object
+    binding: object
+    mode: str | None = None
 
 
 @dataclass
@@ -149,9 +158,10 @@ class I3Session:
     # -- planning ---------------------------------------------------------
     def plan(self, changes: dict[str, str]) -> list[Edit]:
         """Build the candidate text for a set of {setting_key: value} changes."""
+        from ..schema import bar as bar_schema
         from ..schema import i3 as schema
 
-        by_key = {setting_key(s): s for s in schema.ALL}
+        by_key = {setting_key(s): s for s in (*schema.ALL, *bar_schema.ALL)}
         after: dict[Path, object] = dict(self.docs)
         summaries: dict[Path, list[str]] = {}
 
@@ -308,6 +318,171 @@ class I3Session:
             write_bytes_atomic(path, text.encode("utf-8"))
             if self.guard is not None:
                 self.guard.record(path, f"rollback: {path.name} after a later file failed")
+    # -- bindings and modes -----------------------------------------------
+    def binding_rows(self) -> list["BindingRow"]:
+        """Every binding line, in file order, with the mode it lives in."""
+        rows: list[BindingRow] = []
+        for path in self.paths:
+            doc = self.docs.get(path)
+            if doc is None:
+                continue
+            for entry in doc.bindings():
+                binding = bindings.parse_line(entry.key, entry.value)
+                mode = None
+                for label in entry.block:
+                    if label.startswith("mode "):
+                        mode = label[len("mode "):].strip().strip('"')
+                rows.append(BindingRow(path, entry, binding, mode))
+        return rows
+
+    def modes(self) -> list[str]:
+        names: list[str] = []
+        for path in self.paths:
+            doc = self.docs.get(path)
+            if doc is None:
+                continue
+            for node in doc.nodes:
+                if getattr(node, "kind", "") == "block_open" and node.name.startswith("mode "):
+                    name = node.name[len("mode "):].strip().strip('"')
+                    if name not in names:
+                        names.append(name)
+        return names
+
+    def plan_binding(self, row: "BindingRow", binding: "Binding") -> Edit | None:
+        """Replace one binding line, keeping its indentation."""
+        doc = self.docs.get(row.path)
+        if doc is None:
+            return None
+        node = row.entry.node
+        prefix = getattr(node, "prefix", "")
+        eol = getattr(node, "eol", "\n")
+        line = prefix + binding.line() + eol
+        parts = []
+        for candidate in doc.nodes:
+            if candidate is node:
+                parts.append(line)
+            elif isinstance(candidate, str):
+                parts.append(candidate)
+            else:
+                parts.append(candidate.render())
+        text = "".join(parts)
+        before = self.text(row.path)
+        if text == before:
+            return None
+        return Edit(row.path, before, text, f"{binding.key}: {binding.command}", self.states.get(row.path))
+
+    def plan_binding_delete(self, row: "BindingRow") -> Edit | None:
+        doc = self.docs.get(row.path)
+        if doc is None:
+            return None
+        updated = parsers.i3.delete_node(doc, row.entry.node)
+        before = self.text(row.path)
+        after = updated.render()
+        if after == before:
+            return None
+        return Edit(row.path, before, after, f"remove {row.binding.key}", self.states.get(row.path))
+
+    def plan_binding_add(
+        self,
+        binding: "Binding",
+        mode: str | None = None,
+        *,
+        after: "BindingRow | None" = None,
+    ) -> Edit:
+        """Add a binding at the top level, inside a mode, or next to another row."""
+        path = after.path if after is not None else self.primary
+        if path is None or path not in self.docs:
+            raise ValueError("no config file to write to")
+        doc = self.docs[path]
+        if after is not None:
+            nodes = list(doc.nodes)
+            index = next(i for i, n in enumerate(nodes) if n is after.entry.node)
+            nodes.insert(index + 1, parsers.i3.RawLine("    " + binding.line(), "\n"))
+            after_doc = parsers.i3.I3Document(doc.text, nodes)
+        elif mode:
+            args = " ".join([*binding.flags, binding.key, binding.command])
+            after_doc = parsers.i3.insert_in_block(doc, f'mode "{mode}"', binding.kind, args)
+        else:
+            args = " ".join([*binding.flags, binding.key, binding.command])
+            after_doc = parsers.i3.insert_directive(doc, binding.kind, args)
+        before_text = self.text(path)
+        result = after_doc.render()
+        if result == before_text:
+            raise ValueError("that binding is already in the file")
+        return Edit(path, before_text, result, f"add {binding.key}: {binding.command}", self.states.get(path))
+
+    def plan_bindings(self, ops: list[tuple]) -> list[Edit]:
+        """Plan several binding changes together, in order, from one baseline.
+
+        An op is ("edit", row, binding), ("delete", row) or ("add", binding, mode).
+        Applying them one at a time would give every edit the same "before" text.
+        """
+        after: dict[Path, object] = dict(self.docs)
+        summaries: dict[Path, list[str]] = {}
+        tails: dict[Path, str] = {}
+
+        for op in ops:
+            action = op[0]
+            if action == "newmode":
+                _, name = op
+                path = self.primary
+                if path is None or path not in after:
+                    raise ValueError("no config file to write to")
+                if name in self.modes():
+                    raise ValueError(f"mode {name} already exists")
+                tails[path] = tails.get(path, "") + f'\nmode "{name}" {{\n}}\n'
+                summaries.setdefault(path, []).append(f'add mode "{name}"')
+                continue
+            if action == "edit":
+                _, row, binding = op
+                doc = after[row.path]
+                node = row.entry.node
+                text_only = getattr(node, "prefix", "") + binding.line()
+                replacement = parsers.i3.RawLine(text_only, getattr(node, "eol", "\n"))
+                nodes = [replacement if n is node else n for n in doc.nodes]
+                after[row.path] = parsers.i3.I3Document(doc.text, nodes)
+                summaries.setdefault(row.path, []).append(f"{binding.key}: {binding.command}")
+            elif action == "delete":
+                _, row = op
+                after[row.path] = parsers.i3.delete_node(after[row.path], row.entry.node)
+                summaries.setdefault(row.path, []).append(f"remove {row.binding.key}")
+            elif action == "add":
+                _, binding, mode = op
+                path = self.primary
+                if path is None or path not in after:
+                    raise ValueError("no config file to write to")
+                args = " ".join([*binding.flags, binding.key, binding.command])
+                if mode:
+                    after[path] = parsers.i3.insert_in_block(after[path], f'mode "{mode}"', binding.kind, args)
+                else:
+                    after[path] = parsers.i3.insert_directive(after[path], binding.kind, args)
+                summaries.setdefault(path, []).append(f"add {binding.key}: {binding.command}")
+            else:
+                raise ValueError(f"unknown binding operation {action}")
+
+        edits: list[Edit] = []
+        for path, doc in after.items():
+            new_text = doc.render() + tails.get(path, "")
+            old_text = self.text(path)
+            if new_text == old_text:
+                continue
+            edits.append(
+                Edit(path, old_text, new_text, "; ".join(summaries.get(path, [])), self.states.get(path))
+            )
+        return edits
+
+    def plan_mode_add(self, name: str) -> Edit:
+        """Create an empty binding mode at the end of the file."""
+        path = self.primary
+        if path is None or path not in self.docs:
+            raise ValueError("no config file to write to")
+        if name in self.modes():
+            raise ValueError(f"mode {name} already exists")
+        before = self.text(path)
+        text = before if before.endswith("\n") or not before else before + "\n"
+        text += f'\nmode "{name}" {{\n}}\n'
+        return Edit(path, before, text, f'add mode "{name}"', self.states.get(path))
+
     # -- colours and variables --------------------------------------------
     def plan_mixed(
         self,
@@ -324,9 +499,10 @@ class I3Session:
         every edit the same "before" text, and the second write would fail the
         staleness check in apply_change.
         """
+        from ..schema import bar as bar_schema
         from ..schema import i3 as schema
 
-        by_key = {setting_key(s): s for s in schema.ALL}
+        by_key = {setting_key(s): s for s in (*schema.ALL, *bar_schema.ALL)}
         after: dict[Path, object] = dict(self.docs)
         summaries: dict[Path, list[str]] = {}
 
@@ -345,7 +521,13 @@ class I3Session:
                 path = self.primary
                 if path is None or path not in after:
                     raise ValueError("no config file to write to")
-                after[path] = parsers.i3.insert_directive(after[path], setting.name, text)
+                if setting.block:
+                    # A bar key has to land inside the bar block, not at the top.
+                    after[path] = parsers.i3.insert_in_block(
+                        after[path], setting.block[-1], setting.name, text
+                    )
+                else:
+                    after[path] = parsers.i3.insert_directive(after[path], setting.name, text)
                 summaries.setdefault(path, []).append(f"{setting.label}: added as {text}")
             else:
                 raise ValueError(

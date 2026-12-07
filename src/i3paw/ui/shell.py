@@ -27,7 +27,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..schema.i3 import GROUPS
+from .bar_page import BarPage
 from .colours_page import ColoursPage
+from .keys_page import KeysPage
+from .modes_page import ModesPage
 from .settings_page import GroupPage
 from .variables_page import VariablesPage
 
@@ -210,16 +213,26 @@ class MainWindow(QMainWindow):
         return bar
 
     def _build_pages(self) -> None:
+        late = {"Variables", "Blocks"}
         for group in GROUPS:
-            if group.name == "Variables":
-                # The Variables page below owns these; the schema group only
-                # lists them as read-only placeholders.
+            if group.name in late:
+                # Variables has its own page; Blocks is a list of what other
+                # pages own, so it sits at the end rather than in the middle.
                 continue
             self._add_page(group.name, GroupPage(self.session, group))
+        self.keys_page = KeysPage(self.session)
+        self._add_page("Keys", self.keys_page)
+        self.modes_page = ModesPage(self.session)
+        self._add_page("Modes", self.modes_page)
+        self.bar_page = BarPage(self.session)
+        self._add_page("Bar", self.bar_page)
         self.colours_page = ColoursPage(self.session)
         self._add_page("Colours", self.colours_page)
         self.variables_page = VariablesPage(self.session)
         self._add_page("Variables", self.variables_page)
+        for group in GROUPS:
+            if group.name == "Blocks":
+                self._add_page(group.name, GroupPage(self.session, group))
 
     def _add_page(self, title: str, page) -> None:
         self.stack.addWidget(page)
@@ -232,6 +245,8 @@ class MainWindow(QMainWindow):
     # -- staging ----------------------------------------------------------
     @staticmethod
     def _page_changes(page) -> list:
+        if hasattr(page, "summary") and hasattr(page, "is_staged"):
+            return [page.summary()] if page.is_staged() else []
         if hasattr(page, "changes"):
             return list(page.changes().items())
         if hasattr(page, "colours"):
@@ -263,6 +278,14 @@ class MainWindow(QMainWindow):
 
     # -- apply ------------------------------------------------------------
     def plan(self):
+        """One plan for the whole window.
+
+        Settings, colours and variables are planned together because they are
+        all line edits on the same documents. Binding operations are planned
+        from their own row objects, so they are planned separately and the two
+        results may not touch the same file: two edits built from the same
+        baseline would fight over it at write time.
+        """
         changes: dict[str, str] = {}
         colours: list[tuple[object, str]] = []
         variables: list[tuple[str, str]] = []
@@ -275,9 +298,20 @@ class MainWindow(QMainWindow):
             if hasattr(page, "variables"):
                 variables.extend(page.variables())
                 renames.extend(getattr(page, "renames", []))
-        return self.session.plan_mixed(
+        line_edits = self.session.plan_mixed(
             changes=changes, colours=colours, variables=variables, renames=renames
         )
+        binding_edits: list = []
+        for page in (self.keys_page, self.modes_page):
+            binding_edits.extend(page.plan())
+        paths = {edit.path for edit in line_edits} & {edit.path for edit in binding_edits}
+        if paths:
+            names = ", ".join(sorted(path.name for path in paths))
+            raise ValueError(
+                f"changes from more than one page touch {names}. "
+                "Apply the binding changes first, then the rest."
+            )
+        return line_edits + binding_edits
 
     def review(self) -> None:
         try:

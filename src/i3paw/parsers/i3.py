@@ -184,6 +184,34 @@ def insert_directive(doc: "I3Document", name: str, args: str) -> "I3Document":
     return I3Document(doc.text, nodes)
 
 
+def insert_in_block(doc: "I3Document", block: str, name: str, args: str) -> "I3Document":
+    """Add a directive inside an existing block, just before its closing brace."""
+    nodes = list(doc.nodes)
+    start = None
+    for index, node in enumerate(nodes):
+        if isinstance(node, Directive) and node.kind == "block_open" and node.name == block:
+            start = index
+            break
+    if start is None:
+        raise KeyError(f"no {block} block in this file")
+
+    depth = 0
+    for index in range(start, len(nodes)):
+        node = nodes[index]
+        if isinstance(node, Directive) and node.kind == "block_open":
+            depth += 1
+            continue
+        if isinstance(node, RawLine) and node.text.strip() == "}":
+            depth -= 1
+            if depth == 0:
+                nodes.insert(
+                    index,
+                    Directive("    ", name, " " if args else "", args, "", "\n", (), "directive"),
+                )
+                return I3Document(doc.text, nodes)
+    raise KeyError(f"the {block} block is never closed")
+
+
 def delete_node(doc: "I3Document", node: object) -> "I3Document":
     """Remove one directive line, leaving everything else untouched."""
     nodes = [n for n in doc.nodes if n is not node]

@@ -55,3 +55,4 @@ for_window [class="Pavucontrol"] floating enable
 assign [class="Firefox"] 2
 
 include ~/.config/i3/extra.conf
+bindsym $mod+r mode "resize"
