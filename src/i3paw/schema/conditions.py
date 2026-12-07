@@ -289,10 +289,17 @@ def render(node: Node, *, top: bool = True) -> str:
             text += f"[{node.index}]"
         if node.op:
             text += f" {node.op} "
-            if kind_of(node.target) == "number" and re.fullmatch(r"-?\d+", node.pattern):
-                text += node.pattern
+            pattern = node.pattern
+            if kind_of(node.target) == "number":
+                # picom refuses a quoted number for a numeric target, so a
+                # value typed with quotes around it is written bare.
+                pattern = pattern.strip().strip("\"'").strip()
+                if re.fullmatch(r"-?\d+", pattern) or pattern.lower() in ("true", "false"):
+                    text += pattern
+                else:
+                    text += _quote(node.pattern)
             else:
-                text += _quote(node.pattern)
+                text += _quote(pattern)
         return text
     inner = f" {node.op} ".join(render(item, top=False) for item in node.items)
     return inner if top and len(node.items) == 1 else (inner if top else f"({inner})")
@@ -322,6 +329,13 @@ def check(node: Node) -> list[str]:
                 problems.append(f"{match.target}: {op} is a text operator and this target holds a number")
             elif kind_of(match.target) == "string" and op not in STRING_OPS:
                 problems.append(f"{match.target}: {op} is a number operator and this target holds text")
+            if kind_of(match.target) == "number" and match.pattern.strip():
+                bare = match.pattern.strip().strip("\"'").strip()
+                # picom reads true and false as 1 and 0 for a numeric target.
+                if not re.fullmatch(r"-?\d+", bare) and bare.lower() not in ("true", "false"):
+                    problems.append(
+                        f"{match.target}: picom wants a whole number here, not {match.pattern!r}"
+                    )
             if op in ("~=", "~?=") and match.pattern:
                 try:
                     re.compile(match.pattern)

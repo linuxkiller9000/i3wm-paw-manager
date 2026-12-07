@@ -60,6 +60,13 @@ def test_index_and_client_marker_survive_a_round_trip():
     assert conditions.render(match) == '_NET_WM_STATE@[2] = "_NET_WM_STATE_HIDDEN"'
 
 
+def test_a_number_target_is_written_bare_because_picom_refuses_a_quoted_one():
+    assert conditions.render(conditions.Match("width", ">", "10")) == "width > 10"
+    assert conditions.render(conditions.Match("width", "!=", '"10"')) == "width != 10"
+    problems = conditions.problems_in('width > "ten"')
+    assert problems and "whole number" in problems[0]
+
+
 def test_a_regex_that_does_not_compile_is_reported_not_raised():
     problems = conditions.problems_in('name ~= "[unclosed"')
     assert problems and "will not compile" in problems[0]
