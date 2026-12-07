@@ -1,0 +1,57 @@
+# i3 config file (i3 v4.24)
+#
+# Please see https://i3wm.org/docs/userguide.html for a complete reference!
+
+set $mod Mod4
+set $term alacritty
+
+font pango:JetBrainsMono Nerd Font 10
+
+# Use Mouse+$mod to drag floating windows
+floating_modifier $mod
+focus_follows_mouse no
+mouse_warping output
+
+# gaps: inner appears twice on purpose, the second one wins in i3
+gaps inner 10
+gaps outer 5
+gaps inner 12
+
+# this line must not be read as a gaps directive
+exec --no-startup-id gaps inner 99
+
+# a binding whose argument contains a comment character
+bindsym $mod+shift+x exec sh -c 'echo "#"'
+
+bindsym $mod+Return exec $term
+bindcode 214 exec --no-startup-id xfce4-popup-whiskermenu
+
+bar {
+    status_command i3status
+    position top
+    font pango:monospace 9
+    colors {
+        background #1e1e2e
+        statusline #cdd6f4
+        separator  #313244
+        focused_workspace  #89b4fa #89b4fa #11111b
+        active_workspace   #313244 #313244 #cdd6f4
+        inactive_workspace #1e1e2e #1e1e2e #6c7086
+    }
+}
+
+mode "resize" {
+    bindsym Left resize shrink width 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
+    bindsym Return mode "default"
+}
+
+client.focused          #89b4fa #89b4fa #11111b #89b4fa   #89b4fa
+client.unfocused        #1e1e2e #1e1e2e #cdd6f4 #1e1e2e   #1e1e2e
+client.background       #1e1e2e
+
+workspace 1 output HDMI-1
+for_window [class="Pavucontrol"] floating enable
+assign [class="Firefox"] 2
+
+include ~/.config/i3/extra.conf

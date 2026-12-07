@@ -1,0 +1,59 @@
+# dunstrc
+
+[global]
+    monitor = 0
+    follow = mouse
+    width = 300
+    height = 300
+    origin = top-right
+    offset = 10x50
+    scale = 0
+    notification_limit = 0
+    progress_bar = true
+    progress_bar_height = 10
+    font = JetBrainsMono Nerd Font 10
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    vertical_alignment = center
+    timeout = 10
+    icon_position = left
+    max_icon_size = 48
+    mouse_left_click = close_current
+    mouse_middle_click = do_action, close_current
+    mouse_right_click = close_all
+    history_length = 20
+    show_age_threshold = 60
+    ignore_newline = no
+    stack_duplicates = true
+
+[experimental]
+    per_monitor_dpi = false
+
+[urgency_low]
+    background = "#222222"
+    foreground = "#888888"
+    timeout = 10
+
+[urgency_normal]
+    background = "#285577"
+    foreground = "#ffffff"
+    timeout = 10
+
+[urgency_critical]
+    background = "#900000"
+    foreground = "#ffffff"
+    frame_color = "#ff0000"
+    frame_width = 2
+    timeout = 0
+
+[ignore-volume]
+    appname = "volume"
+    history_ignore = yes
+    format = ""
+
+[spotify]
+    appname = "Spotify"
+    icon = "spotify"
+    format = "<b>Now playing</b>\n%s\n%b"
+    script = ~/.config/dunst/spotify.sh
