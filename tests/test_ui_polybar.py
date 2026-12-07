@@ -212,3 +212,82 @@ def test_the_module_choices_include_names_the_bar_uses_without_a_section(page):
     ]
     assert "i3" in choices, "i3 is named in modules-left but has no [module/i3] section"
     assert "cpu" in choices
+
+
+# -- the module page ------------------------------------------------------
+
+
+@pytest.fixture
+def modules_page(qapp, tmp_path):
+    from i3paw.ui.polybar_module_page import PolybarModulePage
+
+    return PolybarModulePage(polybar_session(tmp_path))
+
+
+def test_the_module_page_lists_the_sections_with_their_types(modules_page):
+    listed = [
+        modules_page.list.item(i).text() for i in range(modules_page.list.count())
+    ]
+    assert listed == ["cpu    internal/cpu", "date    internal/date", "memory    internal/memory"]
+    assert modules_page.module == "cpu"
+    assert modules_page.title.text() == "[module/cpu]"
+
+
+def test_a_module_shows_exactly_the_options_it_reads(modules_page):
+    from i3paw.schema import modules as module_schema
+
+    cpu = module_schema.BY_NAME["cpu"]
+    assert set(modules_page.rows) == set(cpu.keys)
+    assert modules_page.rows["warn-percentage"].control.value() == 90
+    assert modules_page.rows["label"].control.text() == "CPU %{F#f38ba8}%percentage%%{F-}"
+
+
+def test_an_option_change_stages_one_line_in_that_section(modules_page):
+    modules_page.rows["warn-percentage"].control.setValue(75)
+    assert modules_page.option_changes() == {"warn-percentage": "75"}
+    assert modules_page.staged_count() == 1
+    edits = modules_page.plan()
+    assert len(edits) == 1
+    lines = edits[0].after.splitlines()
+    changed = [
+        i
+        for i, (a, b) in enumerate(zip(edits[0].before.splitlines(), lines))
+        if a != b
+    ]
+    assert len(changed) == 1
+    assert lines[changed[0]] == "warn-percentage = 75"
+    assert lines.index("warn-percentage = 75") > lines.index("[module/cpu]")
+
+
+def test_a_new_module_is_staged_with_its_type(modules_page):
+    modules_page.new_name.setText("battery")
+    modules_page.new_type.setCurrentIndex(
+        [modules_page.new_type.itemText(i) for i in range(modules_page.new_type.count())].index(
+            "internal/battery"
+        )
+    )
+    modules_page.create()
+    assert modules_page.pending[0] == "create"
+    edits = modules_page.plan()
+    assert "[module/battery]\ntype = internal/battery" in edits[0].after
+
+
+def test_removing_a_module_a_bar_names_says_where_it_is_named(modules_page):
+    modules_page.remove()
+    assert modules_page.pending is None
+    assert "modules-right" in modules_page.status.text()
+    assert "will not start" in modules_page.status.text()
+
+
+def test_switching_modules_with_an_option_staged_is_refused(modules_page):
+    modules_page.rows["warn-percentage"].control.setValue(75)
+    modules_page.list.setCurrentRow(1)
+    assert modules_page.module == "cpu"
+    assert "Apply or discard" in modules_page.status.text()
+
+
+def test_two_polybar_pages_staged_at_once_are_refused(window):
+    window.polybar_bar_page.rows["height"].control.setText("30")
+    window.polybar_module_page.rows["warn-percentage"].control.setValue(75)
+    with pytest.raises(ValueError, match="more than one page"):
+        window.plan()

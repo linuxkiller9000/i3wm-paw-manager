@@ -233,9 +233,13 @@ class MainWindow(QMainWindow):
         if self.polybar is not None:
             from .polybar_bar_page import PolybarBarPage
 
+            from .polybar_module_page import PolybarModulePage
+
             self.polybar_bar_page = PolybarBarPage(self.polybar)
             self._add_page("Polybar", self.polybar_bar_page)
-            self.polybar_pages = [self.polybar_bar_page]
+            self.polybar_module_page = PolybarModulePage(self.polybar)
+            self._add_page("Polybar modules", self.polybar_module_page)
+            self.polybar_pages = [self.polybar_bar_page, self.polybar_module_page]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -275,10 +279,12 @@ class MainWindow(QMainWindow):
     # -- staging ----------------------------------------------------------
     @staticmethod
     def _page_changes(page) -> list:
+        if hasattr(page, "changes"):
+            changes = page.changes()
+            if isinstance(changes, dict):
+                return list(changes.items())
         if hasattr(page, "summary") and hasattr(page, "is_staged"):
             return [page.summary()] if page.is_staged() else []
-        if hasattr(page, "changes"):
-            return list(page.changes().items())
         if hasattr(page, "colours"):
             return list(page.colours())
         if hasattr(page, "variables"):
@@ -362,10 +368,24 @@ class MainWindow(QMainWindow):
         return line_edits + binding_edits + picom_edits + polybar_edits
 
     def _plan_polybar(self) -> list:
-        """Everything staged in the polybar bar editor, as one edit of one file."""
+        """What the two polybar pages have staged, as one edit of one file.
+
+        Both pages edit the same file from the same baseline, so staging on
+        both at once is refused rather than merged: the second edit would be
+        built on text the first one is about to replace.
+        """
         if self.polybar is None or not self.polybar_pages:
             return []
-        return self.polybar_bar_page.plan()
+        staged = [page for page in self.polybar_pages if page.is_staged()]
+        if len(staged) > 1:
+            names = " and ".join(
+                self.sidebar.item(self.pages.index(page)).text() for page in staged
+            )
+            raise ValueError(
+                f"changes from more than one page touch {self.polybar.primary.name}: {names}. "
+                "Apply one of them first."
+            )
+        return staged[0].plan() if staged else []
 
     def _plan_picom(self) -> list:
         """Everything staged in the four picom pages, as one edit of one file."""

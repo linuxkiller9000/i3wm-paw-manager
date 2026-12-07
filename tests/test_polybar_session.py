@@ -162,3 +162,69 @@ def test_a_font_is_split_and_put_back_together_without_losing_anything():
     assert schema.font_value(family, rest, offset) == "Font Awesome 6 Free:style=Solid:size=10;3"
     assert schema.font_value("Iosevka", "", "0") == "Iosevka"
     assert schema.font_value("", "style=Solid", "2") == "", "no family, no invented name"
+
+
+def test_a_module_option_is_read_and_written_in_its_own_section(tmp_path):
+    session = make(tmp_path)
+    assert session.module_type("cpu") == "internal/cpu"
+    assert session.module_values("cpu")["warn-percentage"] == "90"
+    edit = session.plan_module_options("cpu", {"warn-percentage": "75"})
+    lines = edit.after.splitlines()
+    changed = [i for i, (a, b) in enumerate(zip(edit.before.splitlines(), lines)) if a != b]
+    assert len(changed) == 1
+    assert lines[changed[0]] == "warn-percentage = 75"
+    assert lines.index("warn-percentage = 75") > lines.index("[module/cpu]")
+    assert lines.index("warn-percentage = 75") < lines.index("[module/date]")
+
+
+def test_an_option_the_module_does_not_read_is_refused(tmp_path):
+    session = make(tmp_path)
+    with pytest.raises(KeyError):
+        session.plan_module_options("cpu", {"format-connected": "<label>"})
+    with pytest.raises(ValueError):
+        session.plan_module_options("cpu", {"warn-percentage": "hot"})
+
+
+def test_a_new_module_is_a_section_with_only_its_type(tmp_path):
+    session = make(tmp_path)
+    edit = session.plan_add_module("battery", "internal/battery")
+    assert "[module/battery]\ntype = internal/battery" in edit.after
+    with pytest.raises(ValueError):
+        session.plan_add_module("cpu", "internal/cpu")
+    with pytest.raises(ValueError):
+        session.plan_add_module("thing", "internal/nonsense")
+
+
+def test_a_module_a_bar_still_names_is_not_removed(tmp_path):
+    session = make(tmp_path)
+    with pytest.raises(ValueError) as caught:
+        session.plan_remove_module("cpu")
+    assert "modules-right" in str(caught.value)
+
+
+def test_an_unused_module_is_removed_whole(tmp_path):
+    session = make(tmp_path)
+    session.primary.write_text(
+        session.primary.read_text().replace(
+            "modules-right = pulseaudio cpu memory battery", "modules-right = pulseaudio cpu battery"
+        )
+    )
+    session.load()
+    edit = session.plan_remove_module("memory")
+    assert "[module/memory]" in edit.before
+    assert "[module/memory]" not in edit.after
+    assert "RAM %percentage_used%%" not in edit.after
+
+
+def test_the_check_names_an_option_this_module_does_not_read(tmp_path):
+    session = make(tmp_path)
+    session.primary.write_text(
+        session.primary.read_text().replace(
+            "[module/cpu]\ntype = internal/cpu", "[module/cpu]\ntype = internal/cpu\nlabel-nonsense = oops"
+        )
+    )
+    session.load()
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    verdict = session.validate_edit(edit)
+    assert verdict.ok
+    assert any("label-nonsense" in warning and "internal/cpu" in warning for warning in verdict.warnings)

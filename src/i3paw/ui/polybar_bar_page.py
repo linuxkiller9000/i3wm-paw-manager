@@ -390,6 +390,13 @@ class PolybarBarPage(QWidget):
                 staged[key] = "" if value is None else value
         return staged
 
+    def is_staged(self) -> bool:
+        return bool(self.changes())
+
+    def summary(self) -> str:
+        changes = self.changes()
+        return f"{len(changes)} bar key{'s' if len(changes) != 1 else ''}"
+
     def plan(self) -> list:
         changes = self.changes()
         if not changes:
