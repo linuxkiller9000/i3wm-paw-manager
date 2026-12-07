@@ -1,0 +1,153 @@
+"""The polybar bar section: reading through inherit, planning, and the check.
+
+polybar has no config validator, so these tests pin what the check does claim
+(keys, colours, fonts, module names, a restart that leaves a bar running) and
+what it does not (anything about how the bar will look or whether a module's
+own options are meaningful).
+"""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from i3paw.config.backup import Guard
+from i3paw.config.paths import Discovery
+from i3paw.schema import polybar as schema
+from i3paw.tools.polybar import PolybarSession
+
+from conftest import FIXTURES
+
+
+def make(tmp_path: Path, running: bool = True, after: bool | None = None) -> PolybarSession:
+    folder = tmp_path / "polybar"
+    folder.mkdir(exist_ok=True)
+    shutil.copy(FIXTURES / "polybar" / "config.ini", folder / "config.ini")
+    discovery = Discovery(
+        tool="polybar", primary=folder / "config.ini", exists=True, files=[folder / "config.ini"]
+    )
+    state = {"now": running}
+
+    def look() -> bool:
+        return state["now"]
+
+    def restart() -> None:
+        if after is not None:
+            state["now"] = after
+
+    session = PolybarSession(
+        discovery,
+        Guard(data_root=tmp_path / "data", git=True),
+        restart=restart,
+        running=look,
+    )
+    return session
+
+
+def test_the_bar_keys_are_grouped_and_documented():
+    assert [group.name for group in schema.GROUPS] == [
+        "Geometry",
+        "Colours",
+        "Corners",
+        "Fonts",
+        "Modules",
+        "Separators",
+        "Tray",
+        "Click and scroll",
+        "Struts, stacking and IPC",
+    ]
+    keys = schema.keys()
+    assert len(keys) == len(set(keys))
+    assert len(keys) == 81
+    for setting in schema.ALL:
+        assert setting.block == ("bar",)
+
+
+def test_the_fixtures_bars_and_modules_are_found(tmp_path):
+    session = make(tmp_path)
+    assert session.bars() == ["bar/main", "bar/second"]
+    assert session.modules() == ["cpu", "date", "memory"]
+
+
+def test_a_value_is_read_through_inherit(tmp_path):
+    session = make(tmp_path)
+    assert session.value(schema.BY_KEY["width"], "bar/second") == "100%"
+    assert session.value(schema.BY_KEY["monitor"], "bar/second") == "HDMI-1"
+    assert session.value(schema.BY_KEY["bottom"], "bar/second") == "true"
+    assert session.value(schema.BY_KEY["bottom"], "bar/main") is None
+
+
+def test_one_key_change_touches_one_line(tmp_path):
+    session = make(tmp_path)
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    before = edit.before.splitlines()
+    after = edit.after.splitlines()
+    changed = [i for i, (a, b) in enumerate(zip(before, after)) if a != b]
+    assert len(changed) == 1
+    assert after[changed[0]] == "height = 30"
+
+
+def test_a_new_key_lands_inside_the_bar_it_belongs_to(tmp_path):
+    session = make(tmp_path)
+    edit = session.plan_options({"radius": "8"}, "bar/main")
+    lines = edit.after.splitlines()
+    assert "radius = 8" in lines
+    assert lines.index("radius = 8") < lines.index("[bar/second]")
+    assert lines.index("radius = 8") > lines.index("[bar/main]")
+
+
+def test_a_value_polybar_could_not_read_is_refused(tmp_path):
+    session = make(tmp_path)
+    with pytest.raises(ValueError):
+        session.plan_options({"tray-position": "middle"}, "bar/main")
+    with pytest.raises(KeyError):
+        session.plan_options({"frobnicate": "1"}, "bar/main")
+
+
+def test_the_check_says_what_it_is_and_names_a_missing_module(tmp_path):
+    session = make(tmp_path)
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    verdict = session.validate_edit(edit)
+    assert verdict.ok
+    assert "no config validator" in verdict.message
+    assert any("pulseaudio" in warning for warning in verdict.warnings)
+    assert not any("enable-ipc" in warning for warning in verdict.warnings)
+
+
+def test_a_bad_colour_or_font_is_refused(tmp_path):
+    session = make(tmp_path)
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    broken = edit.after.replace("font-0 = JetBrainsMono Nerd Font:size=10;2", "font-0 = ;2")
+    from i3paw.tools.i3 import Edit
+
+    verdict = session.validate_edit(Edit(edit.path, edit.before, broken, "font", edit.state))
+    assert not verdict.ok
+    assert "font" in verdict.message
+
+
+def test_a_restart_that_leaves_no_bar_puts_the_file_back(tmp_path):
+    session = make(tmp_path, running=True, after=False)
+    before = session.primary.read_text()
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    result = session.apply([edit])
+    assert not result.ok
+    assert session.primary.read_text() == before
+    assert "not running" in result.reason
+
+
+def test_a_bar_that_was_not_running_is_not_restarted_into_a_rollback(tmp_path):
+    session = make(tmp_path, running=False, after=False)
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    result = session.apply([edit])
+    assert result.ok, "nothing was running to lose, so there is nothing to roll back"
+
+
+def test_a_restart_that_leaves_a_bar_keeps_the_change(tmp_path):
+    session = make(tmp_path, running=True, after=True)
+    edit = session.plan_options({"height": "30"}, "bar/main")
+    result = session.apply([edit])
+    assert result.ok
+    assert "height = 30" in session.primary.read_text()
+    assert (session.primary.parent / "config.ini.bak").is_file()
