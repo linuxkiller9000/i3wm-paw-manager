@@ -1,0 +1,48 @@
+{
+  "base": "mocha",
+  "looks": {
+    "catppuccin-latte": {
+      "candidate_sha256": "6dc553fb0b3fb64fd4010bfa9ffd94d99d29b790e29654b1c1ba129e84c780ee",
+      "look_sha256": "d034b6ba7c2ad18c6b82800642cf304bc8f44dd45017e063cdaa79c50606ce36",
+      "render": "previews/renders/catppuccin-latte.png",
+      "sidecar": "previews/renders/catppuccin-latte.json"
+    },
+    "catppuccin-mocha": {
+      "candidate_sha256": "a691b4c9321090748cea45a3e6fa76a3dccf0d5518c87875ef1f3daacbacf30c",
+      "look_sha256": "3637ebdc94f845d2a26e700b1ed300f5cff07ca315ab4e3868b5f29ea5c01300",
+      "render": "previews/renders/catppuccin-mocha.png",
+      "sidecar": "previews/renders/catppuccin-mocha.json"
+    },
+    "flat": {
+      "candidate_sha256": "98dbc6a9ecd7adbd2ec13f453786c96d09cab8cde63a8aeb76b0fe91394fa543",
+      "look_sha256": "935029c1a4c45715569c7603caecdd5003230cafb9ae3857bab64605dc33313c",
+      "render": "previews/renders/flat.png",
+      "sidecar": "previews/renders/flat.json"
+    },
+    "gruvbox-dark-faded": {
+      "candidate_sha256": "9abc44c55926ec82902744cf2bc3e92bd7b845a7e98a5daf0d03e29636bc45eb",
+      "look_sha256": "354f599ca8703f339f6b39caf40075f75f4412d94f7a8a8194d221f4f95c6ead",
+      "render": "previews/renders/gruvbox-dark-faded.png",
+      "sidecar": "previews/renders/gruvbox-dark-faded.json"
+    },
+    "lightweight": {
+      "candidate_sha256": "1015b6bab86f3f4ecaac0d6478d912a6ec413e82823d29398e3173b72ec454f9",
+      "look_sha256": "6b96de8c9d1d0e5818b1202847db9c17edc1ad1e015ac3e49d96d2e810ee2401",
+      "render": "previews/renders/lightweight.png",
+      "sidecar": "previews/renders/lightweight.json"
+    },
+    "nord": {
+      "candidate_sha256": "019d5cc8542240a4da47aceac019f2148645831ba1dedaeaef5e334b6d1cedc9",
+      "look_sha256": "b7cc66a0c166debb354f637389f892f6fc317307793b9c4a721ba523883e74ec",
+      "render": "previews/renders/nord.png",
+      "sidecar": "previews/renders/nord.json"
+    },
+    "tokyo-night": {
+      "candidate_sha256": "2a1a758e9e80a0dc38b5019a2b93c8b29bbb7cc4efd693c8aa082b3767ce4722",
+      "look_sha256": "d6c549092e0f40cbd3cfe7021a3327e0ff26151f1515b589dfb04e06ee4ef526",
+      "render": "previews/renders/tokyo-night.png",
+      "sidecar": "previews/renders/tokyo-night.json"
+    }
+  },
+  "renderer": "1"
+}

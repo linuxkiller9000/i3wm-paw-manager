@@ -1,0 +1,76 @@
+{
+  "annotations": [
+    "dunst: [global] frame_color is not a key dunst reads in this section",
+    "blur is configured but the compositor is running the xrender backend, which cannot blur: this machine gave it no GL",
+    "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
+    "missing: polybar is not installed, so the picture has no bar",
+    "missing: dunst is not installed, so the picture has no notification",
+    "missing: rofi is not installed, so the picture has no launcher",
+    "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
+    "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked",
+    "no GTK4 or libadwaita window in the picture: none is installed to put there",
+    "fading, blur are configured but a still cannot show them",
+    "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
+    "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
+    "captured with scrot; the backdrop was set with xsetroot"
+  ],
+  "candidate": "catppuccin-mocha",
+  "candidate_sha256": "a691b4c9321090748cea45a3e6fa76a3dccf0d5518c87875ef1f3daacbacf30c",
+  "font_set_sha256": "a8dd0b7f92ef9ab2ed349735789be2f1286d93727c52d28e3d8f4d4babaf8a59",
+  "fonts": {
+    "Inter": "not installed; fc-match says DejaVu Sans"
+  },
+  "host": {
+    "machine": "x86_64",
+    "release": "7.3.4",
+    "system": "Linux"
+  },
+  "image": "catppuccin-mocha.png",
+  "image_sha256": "530d71c7dde6bf9aa805b1033784a755f3268dc722e1b02379c20f35171f779d",
+  "image_size": [
+    1920,
+    1360
+  ],
+  "nondeterminism": [
+    "the bar's date module prints the current date and time",
+    "the bar's cpu module prints the current CPU load",
+    "the bar's memory module prints the current memory use",
+    "the notification carries the time it was sent",
+    "font antialiasing differs between machines and between font sets",
+    "the compositor's frame timing at capture decides where a fade got to",
+    "a click or a hover is not in a still, so nothing hovered is highlighted"
+  ],
+  "preset": null,
+  "rendered_at": "2026-12-08T14:18:23+02:00",
+  "renderer_source_sha256": "a8b612c33cdd9cf36bf68c493c722ca1a0f9ecb861e44ba9c34d5c82d58fe219",
+  "renderer_version": "1",
+  "schema": 1,
+  "screen": [
+    1920,
+    1080
+  ],
+  "timings_ms": {
+    "annotate_ms": 0.0,
+    "capture_ms": 48.22709900008704,
+    "dbus_ms": 40.24959500020486,
+    "i3_ms": 90.20960499992725,
+    "picom_ms": 47.44882799968764,
+    "strip_px": 280.0,
+    "total": 1570.851954000318,
+    "windows_ms": 110.39754300009008,
+    "xvfb_ms": 27.011600000150793
+  },
+  "tools": {
+    "Xvfb": "installed",
+    "capture": "scrot",
+    "dunst": "missing",
+    "gtk": "3.24.33-1ubuntu2.2",
+    "i3": "i3 version 4.24 (2024-11-06) \u00a9 2009 Michael Stapelberg and contributors",
+    "picom": "v13 (https://github.com/yshui/picom.git revision 244c795)",
+    "polybar": "missing",
+    "rofi": "missing",
+    "scrot": "scrot version 1.7",
+    "wallpaper setter": "xsetroot",
+    "xdotool": "xdotool version 3.20160805.1"
+  }
+}

@@ -474,3 +474,33 @@ def test_a_render_says_when_it_had_no_compositor(tmp_path, monkeypatch):
     assert detection.ok is False
     with pytest.raises(Exception):
         render_candidate(make_candidate(tmp_path / "look"), out_dir=tmp_path / "renders")
+
+
+def test_every_shipped_look_has_a_preview_tied_to_the_look_file():
+    """A look that changes without its preview being re-rendered fails here.
+
+    The picture is the promise that the look was seen; the hashes make the
+    promise checkable. The candidate hash catches a look whose values changed,
+    and the look file's own hash catches the case where the preview script was
+    never run at all.
+    """
+    from i3paw.presets import store
+    from i3paw.render import candidates_dir, discover_candidates, previews_root
+    from i3paw.render.sidecar import sha256_file
+
+    record = json.loads((previews_root() / "looks.json").read_text(encoding="utf-8"))
+    found = {candidate.name: candidate for candidate in discover_candidates(candidates_dir())}
+    looks = {look.id: look for look in store.shipped_looks()}
+    assert set(record["looks"]) == set(looks)
+    for name, look in looks.items():
+        recorded = record["looks"][name]
+        assert recorded["look_sha256"] == sha256_file(look.path), (
+            f"{name} changed since its preview was made: run scripts/make-candidates.py "
+            "and scripts/render-previews"
+        )
+        assert name in found, f"no candidate for {name}"
+        assert recorded["candidate_sha256"] == found[name].sha256(), (
+            f"the candidate for {name} does not match what was rendered"
+        )
+        picture = previews_root().parent / recorded["render"]
+        assert picture.exists(), f"{name} has no picture at {recorded['render']}"

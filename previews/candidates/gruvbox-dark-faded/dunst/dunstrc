@@ -1,0 +1,44 @@
+# mocha: the notifier, from the expansion plan section 12 (Catppuccin Mocha).
+#
+# icon_theme names a theme this machine may not have; the strip under the
+# picture says so rather than the notification quietly drawing no icon.
+
+[global]
+width = 420
+height = 170
+origin = top-right
+offset = (20, 20)
+frame_width = 3
+frame_color = "#89b4fa"
+corner_radius = 0
+padding = 14
+horizontal_padding = 14
+text_icon_padding = 10
+; the plan gives a colour here; dunst 1.9 takes auto, foreground or frame
+; only, so this is the key's own vocabulary and not a colour the plan allows.
+separator_height = 2
+separator_color = frame
+gap_size = 0
+transparency = 0
+font = Inter 10
+line_height = 4
+format = "<b>%s</b>\n%b"
+icon_theme = Adwaita
+
+[urgency_low]
+background = "#1d2021"
+foreground = "#d5c4a1"
+timeout = 6
+
+frame_color = #3c3836
+[urgency_normal]
+background = "#282828"
+foreground = "#ebdbb2"
+timeout = 10
+
+frame_color = #d79921
+[urgency_critical]
+background = "#282828"
+foreground = "#cc241d"
+frame_color = "#cc241d"
+timeout = 0
