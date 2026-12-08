@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Render every candidate under previews/candidates into previews/renders.
+
+    scripts/render-previews                 # everything
+    scripts/render-previews mocha           # one candidate, by directory name
+    scripts/render-previews --check         # render nothing, fail if stale
+
+The pictures are not compared with each other, ever: a clock in the bar and a
+compositor's frame timing make two renders of one candidate different files.
+What --check compares is the candidate's hash and the renderer's version, which
+are the two things that make a committed picture a lie about the current code.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from i3paw.render import (  # noqa: E402
+    RENDERER_VERSION,
+    RenderFailed,
+    RenderUnavailable,
+    candidates_dir,
+    check_pair,
+    discover_candidates,
+    render_candidate,
+    renders_dir,
+)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Render the preview pictures.")
+    parser.add_argument("names", nargs="*", help="candidate directories to render; all of them by default")
+    parser.add_argument("--check", action="store_true", help="only check the committed pictures, render nothing")
+    parser.add_argument("--screen", default="1920x1080", help="the screen size, WIDTHxHEIGHT")
+    parser.add_argument("--settle", type=float, default=None, help="seconds to settle before the capture")
+    args = parser.parse_args(argv)
+
+    width, height = (int(part) for part in args.screen.lower().split("x"))
+    candidates = discover_candidates(candidates_dir())
+    if args.names:
+        wanted = set(args.names)
+        candidates = [candidate for candidate in candidates if candidate.name in wanted]
+        missing = wanted - {candidate.name for candidate in candidates}
+        if missing:
+            print(f"no candidate called {', '.join(sorted(missing))}", file=sys.stderr)
+            return 2
+    if not candidates:
+        print(f"no candidates under {candidates_dir()}", file=sys.stderr)
+        return 2
+
+    if args.check:
+        stale = 0
+        for candidate in candidates:
+            reasons = check_pair(
+                renders_dir() / f"{candidate.name}.json",
+                candidate_sha256=candidate.sha256(),
+                renderer_version=RENDERER_VERSION,
+            )
+            for reason in reasons:
+                print(f"{candidate.name}: {reason}", file=sys.stderr)
+            stale += bool(reasons)
+        if stale:
+            print(f"{stale} picture(s) are stale: run scripts/render-previews", file=sys.stderr)
+            return 1
+        print(f"{len(candidates)} picture(s) match their candidates and renderer {RENDERER_VERSION}")
+        return 0
+
+    kwargs = {"screen": (width, height)}
+    if args.settle is not None:
+        kwargs["settle"] = args.settle
+    failures = 0
+    for candidate in candidates:
+        try:
+            result = render_candidate(candidate, **kwargs)
+        except (RenderUnavailable, RenderFailed) as error:
+            print(f"{candidate.name}: {error}", file=sys.stderr)
+            failures += 1
+            continue
+        timings = result.timings_ms
+        print(
+            f"{result.image}  {timings.get('total', 0) / 1000:.1f}s "
+            f"(desktop {timings.get('windows_ms', 0) / 1000:.2f}s, capture {timings.get('capture_ms', 0):.0f}ms)"
+        )
+        for line in result.annotations:
+            print(f"  {line.level:4} {line.text}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
