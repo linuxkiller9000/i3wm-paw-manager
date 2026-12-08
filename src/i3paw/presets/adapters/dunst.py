@@ -77,8 +77,8 @@ class DunstAdapter(FileAdapter):
 
     def font_change(self, font: Font) -> Change | None:
         target = font.target.split(".", 1)[1] if "." in font.target else font.target
-        if target != "font":
-            raise PresetError(f"dunst has no font called {target}; it has one, font")
+        if target != "global":
+            raise PresetError(f"dunst has no font slot called {target}; it has global")
         current = self.session.raw("global", "font")
         if current is None:
             return None

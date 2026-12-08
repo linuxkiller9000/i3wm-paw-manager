@@ -28,8 +28,12 @@ BY_KEY = {i3tool.setting_key(setting): setting for setting in schema.ALL}
 BY_NAME = {setting.name: setting for setting in schema.ALL}
 BAR_BY_NAME = {setting.name: setting for setting in bar_schema.ALL}
 
-FRAME_FONT = "font"
-BAR_FONT = "bar.font"
+FRAME_FONT = "title"
+BAR_FONT = "bar"
+
+#: The key each slot writes. The frame's font is the top-level ``font``
+#: directive; the bar's is the ``font`` inside ``bar { }``.
+SLOT_KEYS = {FRAME_FONT: "font", BAR_FONT: "bar.font"}
 
 STYLE_WORDS = ("bold", "italic", "oblique", "semibold", "light", "medium", "normal")
 
@@ -140,9 +144,12 @@ class I3Adapter(FileAdapter):
 
     def font_change(self, font: Font) -> Change | None:
         target = font.target.split(".", 1)[1] if "." in font.target else font.target
-        if target not in (FRAME_FONT, BAR_FONT):
-            raise PresetError(f"i3 has no font called {target}; it has {FRAME_FONT} and {BAR_FONT}")
-        setting = setting_for(target)
+        if target not in SLOT_KEYS:
+            raise PresetError(
+                f"i3 has no font slot called {target}; it has {FRAME_FONT} and {BAR_FONT}"
+            )
+        key = SLOT_KEYS[target]
+        setting = setting_for(key)
         assert setting is not None
         current = self.session.value(setting)
         if current is None:
@@ -155,7 +162,7 @@ class I3Adapter(FileAdapter):
             size = str(font.size)
         if font.weight:
             style = font.weight
-        return Change("i3", target, pango_value(prefix, family, style, size), line=font.line)
+        return Change("i3", key, pango_value(prefix, family, style, size), line=font.line)
 
     def notes(self) -> tuple[str, ...]:
         return (

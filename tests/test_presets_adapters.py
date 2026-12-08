@@ -136,7 +136,7 @@ def test_i3_refuses_a_value_its_own_schema_rejects(tmp_path):
 
 def test_i3_font_keeps_the_family_when_the_look_names_one_that_is_not_installed(tmp_path):
     adapter = i3_adapter.I3Adapter(make_i3(tmp_path))
-    change = adapter.font_change(Font("i3.font", size=12, family=None))
+    change = adapter.font_change(Font("i3.title", size=12, family=None))
     assert change is not None
     # the fixture's font is "pango:JetBrainsMono Nerd Font 10"
     assert change.value == "pango:JetBrainsMono Nerd Font 12"
@@ -144,16 +144,16 @@ def test_i3_font_keeps_the_family_when_the_look_names_one_that_is_not_installed(
 
 def test_i3_font_replaces_the_family_and_keeps_the_pango_prefix(tmp_path):
     adapter = i3_adapter.I3Adapter(make_i3(tmp_path))
-    change = adapter.font_change(Font("i3.font", size=11, family="Iosevka", weight="bold"))
+    change = adapter.font_change(Font("i3.title", size=11, family="Iosevka", weight="bold"))
     assert change is not None
     assert change.value == "pango:Iosevka bold 11"
 
 
 def test_i3_font_of_the_bar_is_a_different_slot(tmp_path):
     adapter = i3_adapter.I3Adapter(make_i3(tmp_path))
-    assert adapter.font_change(Font("i3.bar.font", size=10)) is not None
+    assert adapter.font_change(Font("i3.bar", size=10)) is not None
     with pytest.raises(PresetError):
-        adapter.font_change(Font("i3.rofi.font", size=10))
+        adapter.font_change(Font("i3.rofi", size=10))
 
 
 def test_i3_verify_reads_the_value_back_and_refuses_a_mismatch(tmp_path):
@@ -251,7 +251,7 @@ def test_polybar_refuses_an_unknown_module_and_an_unknown_section(tmp_path):
 
 def test_polybar_font_keeps_its_descriptors_and_offset(tmp_path):
     adapter = polybar_adapter.PolybarAdapter(make_polybar(tmp_path))
-    change = adapter.font_change(Font("polybar.font-0", size=12, family=None))
+    change = adapter.font_change(Font("polybar.bar", size=12, family=None))
     assert change is not None
     # the fixture's font-0 is "JetBrainsMono Nerd Font:size=10;2"
     assert change.value == "JetBrainsMono Nerd Font:size=12;2"
@@ -260,7 +260,7 @@ def test_polybar_font_keeps_its_descriptors_and_offset(tmp_path):
 
 def test_polybar_font_can_change_the_family_and_weight(tmp_path):
     adapter = polybar_adapter.PolybarAdapter(make_polybar(tmp_path))
-    change = adapter.font_change(Font("polybar.font-0", size=10, weight="bold", family="Iosevka"))
+    change = adapter.font_change(Font("polybar.bar", size=10, weight="bold", family="Iosevka"))
     assert change is not None
     assert change.value == "Iosevka:size=10:weight=bold;2"
 
@@ -290,7 +290,7 @@ def test_dunst_refuses_a_key_it_does_not_read_in_that_section(tmp_path):
 
 def test_dunst_font_keeps_the_family_when_the_look_names_one_that_is_not_installed(tmp_path):
     adapter = dunst_adapter.DunstAdapter(make_dunst(tmp_path))
-    change = adapter.font_change(Font("dunst.font", size=13, family=None))
+    change = adapter.font_change(Font("dunst.global", size=13, family=None))
     assert change is not None
     assert change.value == "Iosevka 13"
     assert change.section == "global"

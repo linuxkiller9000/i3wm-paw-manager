@@ -81,8 +81,14 @@ class PolybarAdapter(FileAdapter):
     def font_change(self, font: Font) -> Change | None:
         """One of the bar's ``font-N`` slots, with the family kept if not installed."""
         target = font.target.split(".", 1)[1] if "." in font.target else font.target
+        # "polybar.bar" is the bar's first font: the slot a look changes when it
+        # says "the bar's font". font-1 and up are left as they are.
+        if target == "bar":
+            target = "font-0"
         if not target.startswith("font-"):
-            raise PresetError(f"polybar has no font slot called {target}; its slots are font-0, font-1, ...")
+            raise PresetError(
+                f"polybar has no font slot called {target}; it has bar (its first font)"
+            )
         bars = self.session.bars()
         if not bars:
             return None
