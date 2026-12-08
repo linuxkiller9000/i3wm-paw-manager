@@ -75,7 +75,9 @@ class Coverage:
             if row.note:
                 lines.append(f"    {row.note}")
         for skip in self.skipped:
-            lines.append(f"  skipped {skip.change.key}: {skip.reason}")
+            # a skip can be a change (it has a key) or an asset (it has a name)
+            where = getattr(skip.change, "key", None) or skip.change.where()
+            lines.append(f"  skipped {where}: {skip.reason}")
         if self.files:
             lines.append("  files: " + ", ".join(path.name for path in self.files))
         return "\n".join(lines)

@@ -3,7 +3,7 @@
     "picom's own check could not run before the render (Invalid backend: glx); the render below is the real check",
     "dunst: [global] frame_color is not a key dunst reads in this section",
     "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
-    "picom exited: [ 12/08/26 14:47:39.508 main FATAL ERROR ] Failed to create new session.",
+    "picom exited: [ 12/08/26 15:13:52.966 main FATAL ERROR ] Failed to create new session.",
     "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
     "missing: rofi is not installed, so the picture has no launcher",
     "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
@@ -11,12 +11,12 @@
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "fading, blur are configured but a still cannot show them",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
-    "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
+    "the window contents are the harness's own sample text: a candidate styles the frames, the bar, the notifier and the terminal's colours, not the programs inside them",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
     "captured with scrot; the backdrop was set with xsetroot"
   ],
   "candidate": "mocha",
-  "candidate_sha256": "6148f0c77020c1ea0f2a5f93d7f0aa6f8a64b27f01a096697536628950d2b8c3",
+  "candidate_sha256": "917d4128815bea0377755b239aedf3e041fcff65365c72c05448f59d6d754e6c",
   "font_set_sha256": "a8dd0b7f92ef9ab2ed349735789be2f1286d93727c52d28e3d8f4d4babaf8a59",
   "fonts": {
     "Inter": "not installed; fc-match says DejaVu Sans"
@@ -27,7 +27,7 @@
     "system": "Linux"
   },
   "image": "mocha.png",
-  "image_sha256": "e43326d4ee96175563bd07f5187d9c326843b02bf7144054ef26893c3a91cb45",
+  "image_sha256": "334bc1e15ff7f52197f535158351ab7026b0c6950df2cc647551ab0a1710beaa",
   "image_size": [
     1920,
     1360
@@ -42,8 +42,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:47:41+02:00",
-  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
+  "rendered_at": "2026-12-08T15:13:57+02:00",
+  "renderer_source_sha256": "90eaa1ec90e7abc5271928c9baec8f08959589736dbb831b9ea8615d070e64b5",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -52,16 +52,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 46.0017170000242,
-    "dbus_ms": 40.30382599995619,
-    "dunst_ms": 5.7816129999537225,
-    "i3_ms": 45.65625799995132,
-    "picom_ms": 46.91520799997306,
-    "polybar_ms": 47.951888000000054,
+    "capture_ms": 50.32839199998307,
+    "dbus_ms": 40.200185999992755,
+    "dunst_ms": 6.774849999942489,
+    "i3_ms": 90.54421400003321,
+    "picom_ms": 6.194033000156196,
+    "polybar_ms": 48.09693100003187,
     "strip_px": 280.0,
-    "total": 2039.7684839999783,
-    "windows_ms": 202.09906700000602,
-    "xvfb_ms": 28.070741000021826
+    "total": 4699.430071999927,
+    "windows_ms": 268.21254899994074,
+    "xvfb_ms": 34.147324999935336
   },
   "tools": {
     "Xvfb": "installed",

@@ -11,6 +11,7 @@ The layout, all paths relative to the directory::
     picom/picom.conf       the compositor
     polybar/config.ini     the bar
     dunst/dunstrc          the notifications
+    alacritty/alacritty.toml  the terminal's colours (optional)
     rofi/config.rasi       the launcher (optional; the rofi adapter owns it)
     gtk/settings.ini       theme names, for the missing-theme check only
     wallpaper.png          shown as an inset in the strip, never as the backdrop
@@ -39,6 +40,7 @@ TOOL_FILES: dict[str, str] = {
     "polybar": "polybar/config.ini",
     "dunst": "dunst/dunstrc",
     "rofi": "rofi/config.rasi",
+    "terminal": "alacritty/alacritty.toml",
 }
 
 GTK_SETTINGS = "gtk/settings.ini"

@@ -25,7 +25,8 @@ def page(qapp, tmp_path):
     copy_fixtures(where)
     adapters = adapters_for(where)
     made = PresetsPage(adapters, Guard(data_root=tmp_path / "data", git=False),
-                       font_reason=lambda family: None)
+                       font_reason=lambda family: None,
+                       gate=adapters["gtk"].session.gate)
     yield made, where
     made.deleteLater()
 
@@ -79,9 +80,10 @@ def test_the_review_carries_the_diff_and_the_coverage_table(page):
 
 def test_applying_from_the_page_writes_every_file_and_keeps_a_bak(page):
     made, where = page
+    config = where / "home" / ".config" / "i3" / "config"
     made.select_look("flat")
-    original = (where / "i3" / "config").read_text(encoding="utf-8")
+    original = config.read_text(encoding="utf-8")
     made.apply_look()
     assert made.status.text().startswith("applied")
-    assert (where / "i3" / "config").read_text(encoding="utf-8") != original
-    assert Path(str(where / "i3" / "config") + ".bak").read_text(encoding="utf-8") == original
+    assert config.read_text(encoding="utf-8") != original
+    assert Path(str(config) + ".bak").read_text(encoding="utf-8") == original

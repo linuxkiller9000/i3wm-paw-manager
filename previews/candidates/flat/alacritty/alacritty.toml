@@ -1,0 +1,37 @@
+# The base candidate's terminal: the harness's own neutral greys, with a
+# palette in the same greys. Every shipped look overwrites the colours below
+# with its own, so what the picture shows is the look's terminal.
+[window]
+padding = { x = 12, y = 12 }
+dynamic_padding = true
+
+[font]
+size = 11.0
+
+[font.normal]
+family = "DejaVu Sans Mono"
+style = "Regular"
+
+[colors.primary]
+background = "#17181a"
+foreground = "#e4e6e8"
+
+[colors.normal]
+black = "#101112"
+red = "#ef4444"
+green = "#22c55e"
+yellow = "#eab308"
+blue = "#3b82f6"
+magenta = "#a855f7"
+cyan = "#06b6d4"
+white = "#c9ccd0"
+
+[colors.bright]
+black = "#4b5058"
+red = "#f87171"
+green = "#4ade80"
+yellow = "#facc15"
+blue = "#60a5fa"
+magenta = "#c084fc"
+cyan = "#22d3ee"
+white = "#e4e6e8"

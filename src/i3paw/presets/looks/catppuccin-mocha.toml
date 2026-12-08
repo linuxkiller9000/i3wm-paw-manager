@@ -360,6 +360,288 @@ section = "urgency_critical"
 key = "timeout"
 value = "0"
 
+[[set]]
+tool = "rofi"
+section = "window"
+key = "width"
+value = "42em"
+
+[[set]]
+tool = "rofi"
+section = "window"
+key = "background-color"
+value = "#1e1e2e"
+
+[[set]]
+tool = "rofi"
+section = "window"
+key = "border-color"
+value = "#313244"
+
+[[set]]
+tool = "rofi"
+section = "window"
+key = "border"
+value = "2px"
+
+[[set]]
+tool = "rofi"
+section = "window"
+key = "border-radius"
+value = "12px"
+
+[[set]]
+tool = "rofi"
+section = "window"
+key = "padding"
+value = "16px"
+
+[[set]]
+tool = "rofi"
+section = "window"
+key = "transparency"
+value = "real"
+
+[[set]]
+tool = "rofi"
+section = "mainbox"
+key = "spacing"
+value = "8px"
+
+[[set]]
+tool = "rofi"
+section = "mainbox"
+key = "background-color"
+value = "#181825"
+
+[[set]]
+tool = "rofi"
+section = "inputbar"
+key = "background-color"
+value = "#313244"
+
+[[set]]
+tool = "rofi"
+section = "inputbar"
+key = "padding"
+value = "6px"
+
+[[set]]
+tool = "rofi"
+section = "inputbar"
+key = "border-radius"
+value = "10px"
+
+[[set]]
+tool = "rofi"
+section = "entry"
+key = "text-color"
+value = "#cdd6f4"
+
+[[set]]
+tool = "rofi"
+section = "entry"
+key = "cursor-color"
+value = "#89b4fa"
+
+[[set]]
+tool = "rofi"
+section = "prompt"
+key = "text-color"
+value = "#a6adc8"
+
+[[set]]
+tool = "rofi"
+section = "listview"
+key = "lines"
+value = "10"
+
+[[set]]
+tool = "rofi"
+section = "listview"
+key = "background-color"
+value = "#181825"
+
+[[set]]
+tool = "rofi"
+section = "listview"
+key = "border-radius"
+value = "10px"
+
+[[set]]
+tool = "rofi"
+section = "element"
+key = "background-color"
+value = "#1e1e2e"
+
+[[set]]
+tool = "rofi"
+section = "element"
+key = "text-color"
+value = "#cdd6f4"
+
+[[set]]
+tool = "rofi"
+section = "element"
+key = "padding"
+value = "6px"
+
+[[set]]
+tool = "rofi"
+section = "element-text"
+key = "text-color"
+value = "#cdd6f4"
+
+[[set]]
+tool = "rofi"
+section = "element-text"
+key = "highlight"
+value = "bold"
+
+[[set]]
+tool = "rofi"
+section = "element-icon"
+key = "size"
+value = "20px"
+
+[[set]]
+tool = "rofi"
+section = "scrollbar"
+key = "handle-color"
+value = "#89b4fa"
+
+[[set]]
+tool = "rofi"
+section = "scrollbar"
+key = "handle-width"
+value = "4px"
+
+[[set]]
+tool = "rofi"
+section = "button"
+key = "text-color"
+value = "#89b4fa"
+
+[[set]]
+tool = "gtk"
+section = "Settings"
+key = "gtk-application-prefer-dark-theme"
+value = "true"
+
+[[set]]
+tool = "gtk"
+section = "Settings"
+key = "gtk-enable-animations"
+value = "false"
+
+[[set]]
+tool = "gtk"
+section = "Settings"
+key = "gtk-decoration-layout"
+value = ":minimize,maximize,close"
+
+[[set]]
+tool = "gtk"
+section = "Settings"
+key = "gtk-dialogs-use-header"
+value = "true"
+
+[[set]]
+tool = "gtk"
+section = "Settings"
+key = "gtk-cursor-theme-size"
+value = "24"
+
+[[set]]
+tool = "terminal"
+key = "colors.primary.background"
+value = "#1e1e2e"
+
+[[set]]
+tool = "terminal"
+key = "colors.primary.foreground"
+value = "#cdd6f4"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.black"
+value = "#45475a"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.red"
+value = "#f38ba8"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.green"
+value = "#a6e3a1"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.yellow"
+value = "#f9e2af"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.blue"
+value = "#89b4fa"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.magenta"
+value = "#f5c2e7"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.cyan"
+value = "#94e2d5"
+
+[[set]]
+tool = "terminal"
+key = "colors.normal.white"
+value = "#bac2de"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.black"
+value = "#585b70"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.red"
+value = "#f38ba8"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.green"
+value = "#a6e3a1"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.yellow"
+value = "#f9e2af"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.blue"
+value = "#89b4fa"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.magenta"
+value = "#f5c2e7"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.cyan"
+value = "#94e2d5"
+
+[[set]]
+tool = "terminal"
+key = "colors.bright.white"
+value = "#a6adc8"
+
 [[font]]
 target = "i3.title"
 size = 10
@@ -375,3 +657,26 @@ size = 10
 [[font]]
 target = "dunst.global"
 size = 10
+
+[[font]]
+target = "rofi.window"
+size = 10
+
+[[font]]
+target = "gtk.ui"
+size = 10
+
+[[asset]]
+kind = "gtk-theme"
+name = "Catppuccin-Mocha"
+on_missing = "skip"
+
+[[asset]]
+kind = "icon-theme"
+name = "Papirus-Dark"
+on_missing = "skip"
+
+[[asset]]
+kind = "cursor-theme"
+name = "Bibata-Modern-Ice"
+on_missing = "skip"

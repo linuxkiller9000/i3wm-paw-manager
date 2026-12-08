@@ -191,6 +191,35 @@ step fails.
 - Staging changes on two pages that touch the same file is refused with the file
   named, not merged.
 
+## What a look spans
+
+A look is not a colour collection: it sets the same keys across the window
+manager, the compositor, the bar, notifications, the launcher, the terminal and
+GTK's settings, and it names the three themes the desktop draws with. The same
+key set in all seven is what makes switching complete, and a test holds it.
+
+- **The launcher (rofi)** takes colours and dimensions only, on its window, its
+  list and its two element states. The `@theme` line is never touched: the theme
+  a config names is his, and a look sets what the file already overrides.
+- **The terminal** takes the foreground, the background and the sixteen palette
+  colours, written to alacritty's config. That palette is most of what makes
+  Latte and Mocha read differently from each other, so the previews draw the
+  terminal in it instead of in the harness's neutral greys.
+- **GTK** takes its settings — the dark preference, animations, the decoration
+  layout, header bars and the cursor size — and the theme, icon and cursor names
+  as *assets*. A look names them and the asset gate checks they are installed,
+  so a name is a request, not a claim about this machine.
+- **Fonts** are a size per slot, and a family only when it is installed. The
+  slots are i3's title and bar, polybar's bar, notifications, rofi's window and
+  GTK's UI font. GTK3 has no monospace key, and alacritty keeps a family and a
+  size in two keys where a slot carries one, so those two slots are not in the
+  looks rather than half-written.
+- **No look names a wallpaper.** A path in a look is a path on one machine, and
+  the format's other choice — a generated wallpaper — has no adapter that turns
+  a `[[wallpaper]]` entry into a change yet, so a look naming one would be
+  reported as skipped. The looks leave the wallpaper alone; the previews show
+  each look's own image as the strip's inset and nothing more.
+
 ## The Looks page and the diff dialog
 
 The page lists the seven looks, with the heading, the description and a summary

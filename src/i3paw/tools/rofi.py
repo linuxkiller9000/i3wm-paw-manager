@@ -51,6 +51,7 @@ from ..presets.adapter import (
     Change,
     Plan,
     PresetError,
+    Row,
     Skip,
     Written,
 )
@@ -813,9 +814,36 @@ class RofiAdapter(AdapterBase):
             )
         return Availability(installed=installed, config=has_config, running=None, reason=reason)
 
+    def font_change(self, font):
+        """The launcher's font slot: the window block's one font property."""
+        from ..presets.adapter import Change, PresetError
+
+        target = font.target.split(".", 1)[1] if "." in font.target else font.target
+        if target != "window":
+            raise PresetError(f"rofi has no font slot called {target}: it has window")
+        current = (self.session.raw("window", "font") or "").strip().strip('"')
+        tokens = current.split()
+        size = ""
+        if tokens and tokens[-1].replace(".", "", 1).isdigit():
+            size = tokens.pop()
+        family = font.family or " ".join(tokens)
+        if not family:
+            return None
+        if font.size is not None:
+            size = str(font.size)
+        value = f"{family} {size}".strip()
+        return Change("rofi", "font", f'"{value}"', section="window", line=font.line)
+
     def plan(self, changes) -> Plan:
         edits, skipped = self.session.plan_from_changes(list(changes))
-        return Plan(adapter=self.id, edits=edits, skipped=skipped)
+        rows = []
+        for change in changes:
+            try:
+                current = self.session.raw(change.section or "", change.key)
+            except Exception:  # noqa: BLE001 - a row without a current value is still a row
+                current = None
+            rows.append(Row(self.component_for(change), change.key, current, change.value))
+        return Plan(adapter=self.id, edits=edits, skipped=skipped, rows=rows)
 
     def validate(self, plan: Plan) -> None:
         for edit in plan.edits:

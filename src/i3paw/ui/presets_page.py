@@ -337,11 +337,10 @@ class PresetsPage(QWidget):
                 widget.deleteLater()
 
     def _add_components(self) -> None:
-        found: list[str] = []
-        for plan in self.outcome.plans if self.outcome else []:
-            for row in plan.rows:
-                if row.component not in found:
-                    found.append(row.component)
+        # every component the look touches, in the engine's own order, including
+        # the ones this machine cannot take: a checkbox that disappears because
+        # a tool is missing would hide a component the look does set
+        found: list[str] = list(self.outcome.components) if self.outcome else []
         for component in found:
             box = QCheckBox(component_label(component))
             box.setChecked(component not in self.excluded)
@@ -383,6 +382,13 @@ def add_page(window) -> None:
     """Put the Looks page in the window, built on the adapters this build has."""
     from ..presets import adapters as adapter_build
 
-    page = PresetsPage(adapter_build.build(guard=window.guard), window.guard)
+    page = PresetsPage(
+        adapter_build.build(guard=window.guard),
+        window.guard,
+        # Without the gate every theme, icon and cursor name in a look is
+        # skipped as "nothing checks what is installed", so a look would quietly
+        # never set the three names it is there to set.
+        gate=getattr(getattr(window, "gtk_session", None), "gate", None),
+    )
     window.presets_page = page
     window._add_page("Looks", page)

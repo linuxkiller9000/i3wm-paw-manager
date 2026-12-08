@@ -1,8 +1,9 @@
-"""The adapters this build owns: i3, picom, polybar and dunst.
+"""Every adapter a look can reach, on the configs this machine has.
 
-The other tools a look can name (rofi, the terminal, GTK and xsettings, icons,
-cursors, the wallpaper) are built elsewhere and plug in through the same
-interface. A tool with no adapter here is not silently ignored: the engine
+i3, picom, polybar and dunst live here; rofi, the terminal, GTK with xsettings,
+icons, cursors and the wallpaper bring their own sessions and are registered
+beside them, so a look that names any of the eight lands instead of being
+skipped. A tool with no adapter is not silently ignored either: the engine
 reports its entries as skipped, with the tool named, which is what the diff
 shows.
 """
@@ -15,7 +16,11 @@ from ...tools.dunst import DunstSession
 from ...tools.i3 import I3Session
 from ...tools.picom import PicomSession
 from ...tools.polybar import PolybarSession
+from ...tools.rofi import RofiAdapter, RofiSession, discover_rofi
 from ..adapter import Adapter
+from ..gtk_adapter import GtkAdapter
+from ..terminal_adapter import TerminalAdapter
+from ..wallpaper_adapter import WallpaperAdapter
 from .dunst import DunstAdapter
 from .i3 import I3Adapter
 from .picom import PicomAdapter
@@ -24,9 +29,13 @@ from .polybar import PolybarAdapter
 __all__ = [
     "CLASSES",
     "DunstAdapter",
+    "GtkAdapter",
     "I3Adapter",
     "PicomAdapter",
     "PolybarAdapter",
+    "RofiAdapter",
+    "TerminalAdapter",
+    "WallpaperAdapter",
     "build",
 ]
 
@@ -61,6 +70,25 @@ def build(*, env=None, home=None, guard: Guard | None = None) -> dict[str, Adapt
         I3Session(i3, guard) if i3 is not None and i3.primary is not None else None,
         guard,
     )
+    # rofi, GTK, the terminal and the wallpaper each build their own session from
+    # the guard and the environment, and each answers availability itself: no
+    # binary, no config, no theme directory are all reasons to report a skip with
+    # the tool named, not reasons to leave the adapter out.
+    rofi = discover_rofi(env=env, home=home, overrides=paths.load_overrides(env, home))
+    # the session is built whether or not the file is there: it answers "no
+    # config.rasi to edit" itself, and a session-less rofi adapter has no
+    # availability to report at all.
+    adapters["rofi"] = RofiAdapter(RofiSession(rofi, guard, env=env, home=home))
+    gtk = GtkAdapter(guard=guard, env=env, home=home)
+    # one adapter, three names: GTK's own settings, the icon theme and the
+    # cursor theme are the same settings.ini, and the engine looks an asset up
+    # by the component it belongs to.
+    adapters["gtk"] = gtk
+    adapters["icons"] = gtk
+    adapters["cursors"] = gtk
+    adapters["terminal"] = TerminalAdapter(guard=guard, env=env, home=home)
+    adapters["wallpaper"] = WallpaperAdapter(guard=guard)
+
     for tool, session_class in SESSIONS.items():
         discovery = found.get(tool)
         if discovery is None or discovery.primary is None or not discovery.exists:

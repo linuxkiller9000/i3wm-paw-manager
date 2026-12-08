@@ -10,12 +10,12 @@
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "fading, blur are configured but a still cannot show them",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
-    "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
+    "the window contents are the harness's own sample text: a candidate styles the frames, the bar, the notifier and the terminal's colours, not the programs inside them",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
     "captured with scrot; the backdrop was set with xsetroot"
   ],
   "candidate": "tokyo-night",
-  "candidate_sha256": "2a1a758e9e80a0dc38b5019a2b93c8b29bbb7cc4efd693c8aa082b3767ce4722",
+  "candidate_sha256": "0133ce53be526e164afc36b8e4778a4d6378c7bec9b5bdb3a3c9a0e2b52e57c6",
   "font_set_sha256": "a8dd0b7f92ef9ab2ed349735789be2f1286d93727c52d28e3d8f4d4babaf8a59",
   "fonts": {
     "Inter": "not installed; fc-match says DejaVu Sans"
@@ -26,7 +26,7 @@
     "system": "Linux"
   },
   "image": "tokyo-night.png",
-  "image_sha256": "42538c500774f84532831b30528c2aadeeda9aa32aceb8021d1a82c8e189044e",
+  "image_sha256": "52ba004cd5253eab0d95f7d49fe2db0037473fdd9ea5934f19222bac8f5cceeb",
   "image_size": [
     1920,
     1360
@@ -41,8 +41,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:59:56+02:00",
-  "renderer_source_sha256": "b4ca52b2f4a72bc0965b82038bfd93ddd7712db59d90f4a11873a00335f6d517",
+  "rendered_at": "2026-12-08T15:13:48+02:00",
+  "renderer_source_sha256": "90eaa1ec90e7abc5271928c9baec8f08959589736dbb831b9ea8615d070e64b5",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -51,16 +51,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 46.871118000126444,
-    "dbus_ms": 40.29683499993553,
-    "dunst_ms": 5.300512000076196,
-    "i3_ms": 45.24255799992716,
-    "picom_ms": 44.00135700007013,
-    "polybar_ms": 46.75613799986422,
+    "capture_ms": 51.17434599992521,
+    "dbus_ms": 40.17699099995298,
+    "dunst_ms": 5.2058730000226205,
+    "i3_ms": 90.27951699999903,
+    "picom_ms": 45.533065999961764,
+    "polybar_ms": 48.976825999943685,
     "strip_px": 280.0,
-    "total": 4576.727100000198,
-    "windows_ms": 287.0122699998774,
-    "xvfb_ms": 46.50809800000388
+    "total": 4719.858593000026,
+    "windows_ms": 369.1567739999755,
+    "xvfb_ms": 34.89506299990808
   },
   "tools": {
     "Xvfb": "installed",

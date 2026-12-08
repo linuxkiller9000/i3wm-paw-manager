@@ -4,6 +4,12 @@ Every look is the same list of keys with different values: that is the promise
 that makes switching complete, and hand-writing seven files is how a key ends up
 in six of them. The axes are the plan's, the palettes are each project's own.
 
+A look spans the components a person sees: the window manager, the compositor,
+the bar, notifications, the launcher, the terminal, GTK's own settings, the icon
+and cursor themes, and the font slots. It names themes, never paths, so nothing
+in the shipped data belongs to one machine. It names no wallpaper: see
+``docs/presets.md`` for why.
+
 Run from the repository root:  python scripts/gen_looks.py
 """
 
@@ -22,6 +28,14 @@ LOOKS = [
         accent="#89b4fa", urgent="#f38ba8", radius=12, border=2, gaps=(12, 24),
         shadow=18, blur=("dual_kawase", 6), opacity=(0.97, 0.90),
         bar=(34, 12), dunst=(380, 160, 18), font=10,
+        rofi=(42, 10),
+        gtk=dict(theme="Catppuccin-Mocha", dark=True, icons="Papirus-Dark",
+                 cursor="Bibata-Modern-Ice", cursor_size=24),
+        term=("#1e1e2e", "#cdd6f4",
+              "#45475a", "#f38ba8", "#a6e3a1", "#f9e2af",
+              "#89b4fa", "#f5c2e7", "#94e2d5", "#bac2de",
+              "#585b70", "#f38ba8", "#a6e3a1", "#f9e2af",
+              "#89b4fa", "#f5c2e7", "#94e2d5", "#a6adc8"),
     ),
     dict(
         id="catppuccin-latte", name="Catppuccin Latte",
@@ -31,6 +45,14 @@ LOOKS = [
         accent="#1e66f5", urgent="#d20f39", radius=12, border=2, gaps=(12, 24),
         shadow=16, blur=("dual_kawase", 6), opacity=(0.98, 0.92),
         bar=(34, 12), dunst=(380, 160, 18), font=10,
+        rofi=(42, 10),
+        gtk=dict(theme="Catppuccin-Latte", dark=False, icons="Papirus-Light",
+                 cursor="Bibata-Modern-Ice", cursor_size=24),
+        term=("#eff1f5", "#4c4f69",
+              "#5c5f77", "#d20f39", "#40a02b", "#df8e1d",
+              "#1e66f5", "#ea76cb", "#179299", "#acb0be",
+              "#6c6f85", "#d20f39", "#40a02b", "#df8e1d",
+              "#1e66f5", "#ea76cb", "#179299", "#bcc0cc"),
     ),
     dict(
         id="gruvbox-dark-faded", name="Gruvbox dark, faded accents",
@@ -40,6 +62,14 @@ LOOKS = [
         accent="#d79921", urgent="#cc241d", radius=0, border=3, gaps=(8, 16),
         shadow=0, blur=None, opacity=(1.0, 1.0),
         bar=(30, 0), dunst=(420, 170, 20), font=10,
+        rofi=(44, 9),
+        gtk=dict(theme="Gruvbox-Dark", dark=True, icons="Papirus-Dark",
+                 cursor="Bibata-Modern-Classic", cursor_size=24),
+        term=("#282828", "#ebdbb2",
+              "#282828", "#cc241d", "#98971a", "#d79921",
+              "#458588", "#b16286", "#689d6a", "#a89984",
+              "#928374", "#fb4934", "#b8bb26", "#fabd2f",
+              "#83a598", "#d3869b", "#8ec07c", "#ebdbb2"),
     ),
     dict(
         id="nord", name="Nord",
@@ -49,6 +79,14 @@ LOOKS = [
         accent="#88c0d0", urgent="#bf616a", radius=6, border=2, gaps=(10, 20),
         shadow=12, blur=("dual_kawase", 4), opacity=(0.96, 0.92),
         bar=(32, 6), dunst=(360, 150, 16), font=10,
+        rofi=(40, 10),
+        gtk=dict(theme="Nordic", dark=True, icons="Papirus-Dark",
+                 cursor="Bibata-Modern-Ice", cursor_size=24),
+        term=("#2e3440", "#d8dee9",
+              "#3b4252", "#bf616a", "#a3be8c", "#ebcb8b",
+              "#81a1c1", "#b48ead", "#88c0d0", "#e5e9f0",
+              "#4c566a", "#bf616a", "#a3be8c", "#ebcb8b",
+              "#81a1c1", "#b48ead", "#8fbcbb", "#eceff4"),
     ),
     dict(
         id="tokyo-night", name="Tokyo Night",
@@ -58,6 +96,14 @@ LOOKS = [
         accent="#7aa2f7", urgent="#f7768e", radius=10, border=2, gaps=(12, 24),
         shadow=20, blur=("dual_kawase", 8), opacity=(0.97, 0.90),
         bar=(34, 10), dunst=(380, 160, 18), font=10,
+        rofi=(42, 10),
+        gtk=dict(theme="Tokyonight-Dark", dark=True, icons="Papirus-Dark",
+                 cursor="Bibata-Modern-Ice", cursor_size=24),
+        term=("#1a1b26", "#c0caf5",
+              "#15161e", "#f7768e", "#9ece6a", "#e0af68",
+              "#7aa2f7", "#bb9af7", "#7dcfff", "#a9b1d6",
+              "#414868", "#f7768e", "#9ece6a", "#e0af68",
+              "#7aa2f7", "#bb9af7", "#7dcfff", "#c0caf5"),
     ),
     dict(
         id="flat", name="Flat",
@@ -67,6 +113,14 @@ LOOKS = [
         accent="#3b82f6", urgent="#ef4444", radius=0, border=1, gaps=(0, 0),
         shadow=0, blur=None, opacity=(1.0, 1.0),
         bar=(28, 0), dunst=(320, 120, 12), font=9,
+        rofi=(38, 10),
+        gtk=dict(theme="Adwaita", dark=True, icons="Adwaita",
+                 cursor="Adwaita", cursor_size=24),
+        term=("#17181a", "#e4e6e8",
+              "#101112", "#ef4444", "#22c55e", "#eab308",
+              "#3b82f6", "#a855f7", "#06b6d4", "#c9ccd0",
+              "#4b5058", "#f87171", "#4ade80", "#facc15",
+              "#60a5fa", "#c084fc", "#22d3ee", "#e4e6e8"),
     ),
     dict(
         id="lightweight", name="Lightweight",
@@ -76,8 +130,24 @@ LOOKS = [
         accent="#3b82f6", urgent="#ef4444", radius=0, border=1, gaps=(6, 12),
         shadow=0, blur=None, opacity=(1.0, 1.0),
         bar=(28, 0), dunst=(320, 120, 12), font=9,
+        rofi=(38, 10),
+        gtk=dict(theme="Adwaita", dark=True, icons="Adwaita",
+                 cursor="Adwaita", cursor_size=24),
+        term=("#17181a", "#e4e6e8",
+              "#101112", "#ef4444", "#22c55e", "#eab308",
+              "#3b82f6", "#a855f7", "#06b6d4", "#c9ccd0",
+              "#4b5058", "#f87171", "#4ade80", "#facc15",
+              "#60a5fa", "#c084fc", "#22d3ee", "#e4e6e8"),
     ),
 ]
+
+# The sixteen palette names, in the order alacritty and every terminal writes
+# them: the eight normal colours, then the eight bright ones.
+TERM_NAMES = (
+    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    "bright.black", "bright.red", "bright.green", "bright.yellow",
+    "bright.blue", "bright.magenta", "bright.cyan", "bright.white",
+)
 
 SETS = [
     # i3: the six client classes and the four gaps-adjacent directives
@@ -147,18 +217,77 @@ SETS = [
     ("dunst", "urgency_critical", "foreground", "{urgent}"),
     ("dunst", "urgency_critical", "frame_color", "{urgent}"),
     ("dunst", "urgency_critical", "timeout", "0"),
+    # rofi: the launcher's window, its list and its two states. Colours and
+    # dimensions only, and never the @theme line: the theme it names is his.
+    ("rofi", "window", "width", "{rofi_width}em"),
+    ("rofi", "window", "background-color", "{base}"),
+    ("rofi", "window", "border-color", "{surface}"),
+    ("rofi", "window", "border", "{border}px"),
+    ("rofi", "window", "border-radius", "{radius}px"),
+    ("rofi", "window", "padding", "{rofi_padding}px"),
+    ("rofi", "window", "transparency", "real"),
+    ("rofi", "mainbox", "spacing", "8px"),
+    ("rofi", "mainbox", "background-color", "{mantle}"),
+    ("rofi", "inputbar", "background-color", "{surface}"),
+    ("rofi", "inputbar", "padding", "6px"),
+    ("rofi", "inputbar", "border-radius", "{rofi_radius}px"),
+    ("rofi", "entry", "text-color", "{text}"),
+    ("rofi", "entry", "cursor-color", "{accent}"),
+    ("rofi", "prompt", "text-color", "{subtext}"),
+    ("rofi", "listview", "lines", "{rofi_lines}"),
+    ("rofi", "listview", "background-color", "{mantle}"),
+    ("rofi", "listview", "border-radius", "{rofi_radius}px"),
+    ("rofi", "element", "background-color", "{base}"),
+    ("rofi", "element", "text-color", "{text}"),
+    ("rofi", "element", "padding", "6px"),
+    ("rofi", "element-text", "text-color", "{text}"),
+    ("rofi", "element-text", "highlight", "bold"),
+    ("rofi", "element-icon", "size", "20px"),
+    ("rofi", "scrollbar", "handle-color", "{accent}"),
+    ("rofi", "scrollbar", "handle-width", "4px"),
+    ("rofi", "button", "text-color", "{accent}"),
+    # GTK: the settings xsettingsd and settings.ini carry. The theme, icon and
+    # cursor names are assets below, not keys, so they are checked installed.
+    ("gtk", "Settings", "gtk-application-prefer-dark-theme", "{gtk_dark}"),
+    ("gtk", "Settings", "gtk-enable-animations", "{gtk_animations}"),
+    ("gtk", "Settings", "gtk-decoration-layout", "{gtk_decorations}"),
+    ("gtk", "Settings", "gtk-dialogs-use-header", "{gtk_headers}"),
+    ("gtk", "Settings", "gtk-cursor-theme-size", "{gtk_cursor_size}"),
+    # the terminal's palette: the foreground, the background, and the sixteen
+    # colours a program can ask for. This is most of what makes one look read
+    # differently from another in a terminal.
+    ("terminal", None, "colors.primary.background", "{base}"),
+    ("terminal", None, "colors.primary.foreground", "{text}"),
 ]
 
-FONTS = ["i3.title", "i3.bar", "polybar.bar", "dunst.global"]
+for _name in TERM_NAMES:
+    # the eight normal colours live under colors.normal, the bright ones under
+    # colors.bright: the names above are the palette's, not alacritty's paths
+    _key = f"colors.{_name}" if _name.startswith("bright.") else f"colors.normal.{_name}"
+    SETS.append(("terminal", None, _key, "{term_" + _name.replace(".", "_") + "}"))
+
+ASSETS = [
+    ("gtk-theme", "theme"),
+    ("icon-theme", "icons"),
+    ("cursor-theme", "cursor"),
+]
+
+#: The font slots a look fills. GTK3 has one font key and no monospace one, and
+#: alacritty keeps a family and a size in two keys where a slot carries one, so
+#: those two are not here yet rather than half-written.
+FONTS = ["i3.title", "i3.bar", "polybar.bar", "dunst.global",
+         "rofi.window", "gtk.ui"]
 
 
 def values(look: dict) -> dict[str, str]:
     gaps_inner, gaps_outer = look["gaps"]
     bar_height, bar_radius = look["bar"]
     dunst_width, dunst_height, dunst_offset = look["dunst"]
+    rofi_width, rofi_lines = look["rofi"]
     shadow_on = "true" if look["shadow"] else "false"
     blur_method, blur_strength = look["blur"] or ("dual_kawase", 0)
-    return {
+    gtk = look["gtk"]
+    filled = {
         "base": look["base"], "mantle": look["mantle"], "crust": look["crust"],
         "surface": look["surface"], "text": look["text"], "subtext": look["subtext"],
         "inactive": look["inactive"], "accent": look["accent"], "urgent": look["urgent"],
@@ -176,7 +305,20 @@ def values(look: dict) -> dict[str, str]:
         "bar_height": str(bar_height), "bar_radius": str(bar_radius),
         "dunst_width": str(dunst_width), "dunst_height": str(dunst_height),
         "dunst_offset": str(dunst_offset),
+        "rofi_width": str(rofi_width), "rofi_lines": str(rofi_lines),
+        "rofi_padding": str(max(6, look["radius"] + 4)),
+        "rofi_radius": str(max(0, look["radius"] - 2)),
+        "gtk_dark": "true" if gtk["dark"] else "false",
+        "gtk_animations": "true" if gtk.get("animations", False) else "false",
+        "gtk_decorations": gtk.get("decorations", ":minimize,maximize,close"),
+        "gtk_headers": "true" if gtk.get("headers", True) else "false",
+        "gtk_cursor_size": str(gtk["cursor_size"]),
     }
+    # the first two entries are the background and the foreground, which the
+    # primary keys above already carry; the sixteen after them are the palette
+    for name, colour in zip(TERM_NAMES, look["term"][2:]):
+        filled["term_" + name.replace(".", "_")] = colour
+    return filled
 
 
 def quote(text: str) -> str:
@@ -203,6 +345,12 @@ def document(look: dict) -> str:
         lines.append("[[font]]")
         lines.append(f"target = {quote(target)}")
         lines.append(f"size = {look['font']}")
+    for kind, field in ASSETS:
+        lines.append("")
+        lines.append("[[asset]]")
+        lines.append(f"kind = {quote(kind)}")
+        lines.append(f"name = {quote(look['gtk'][field])}")
+        lines.append('on_missing = "skip"')
     return "\n".join(lines) + "\n"
 
 

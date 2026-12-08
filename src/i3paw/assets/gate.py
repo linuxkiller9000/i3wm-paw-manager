@@ -530,6 +530,19 @@ class AssetGate:
             return self.gtk_theme(name)
         raise ValueError(f"{kind!r} is not an asset kind this gate checks")
 
+    def missing(self, kind: str, name: str) -> str | None:
+        """Why a look cannot use this asset here, or None when it can.
+
+        The preset engine asks one question per asset: it has the kind and the
+        name a look wrote, and it needs either nothing or the sentence a person
+        will read. ``check`` answers with the whole Asset, and this is that
+        answer reduced to the one field.
+        """
+        asset = self.check(kind, name)
+        if asset.ok:
+            return None
+        return asset.detail or f"{name} is not installed"
+
     def gate(self, kind: str, name: str) -> Gated:
         """Resolve, compare, and hand back either a value to write or a gap.
 

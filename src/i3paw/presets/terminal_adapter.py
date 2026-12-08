@@ -34,9 +34,19 @@ from .adapter import (
     Change,
     Plan,
     PresetError,
+    Row,
     Skip,
     Written,
 )
+
+
+def _current(session, key: str) -> str | None:
+    """What the file reads now, for the coverage row. None when it cannot say."""
+    try:
+        values = session.values()
+    except Exception:  # noqa: BLE001 - a row without a current value is still a row
+        return None
+    return values.get(key)
 
 
 def component_of(key: str) -> str:
@@ -194,6 +204,8 @@ class TerminalAdapter(AdapterBase):
                 continue
             result = session.plan_changes(wanted)
             plan.edits.extend(result.edits)
+            for key, value in wanted.items():
+                plan.rows.append(Row(component_of(key), key, _current(session, key), value))
             for key, reason in result.skipped:
                 plan.skipped.append(
                     Skip(change=_find(changes, key), reason=reason, component=component_of(key))

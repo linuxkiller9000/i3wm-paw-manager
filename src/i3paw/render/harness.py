@@ -759,7 +759,9 @@ def render_candidate(
             lines.append(Line(WARN, "missing: dunst is not installed, so the picture has no notification"))
 
         # 7. the fixed window set
-        timings["windows_ms"] = _start_windows(det, sandbox, child_env, children, lines)
+        timings["windows_ms"] = _start_windows(
+            det, sandbox, child_env, children, lines, cand
+        )
 
         # 8. the launcher, over the layout
         if det.has("rofi"):
@@ -956,7 +958,59 @@ def _picom_backend(sandbox: Sandbox) -> str:
     return ""
 
 
-def _start_windows(det: Detection, sandbox: Sandbox, child_env, children, lines) -> float:
+#: alacritty's colour names, in the order a terminal numbers them: the eight
+#: normal colours are 0-7 and the eight bright ones are 8-15.
+TERM_COLOUR_ORDER = (
+    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+)
+
+
+def terminal_palette(cand) -> dict[str, str]:
+    """The terminal colours a candidate's alacritty file names, by xterm name.
+
+    alacritty keeps them in TOML sections; this reads the three the picture
+    needs and writes nothing. A candidate with no terminal file, or one that
+    names no colours, gives an empty mapping and the terminal keeps the
+    harness's neutral greys, which the strip says out loud.
+    """
+    if not cand.has("terminal"):
+        return {}
+    colours: dict[str, str] = {}
+    section = ""
+    for line in cand.text("terminal").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped.strip("[]").strip()
+            continue
+        if "=" not in stripped or stripped.startswith("#"):
+            continue
+        key, _, rest = stripped.partition("=")
+        rest = rest.strip()
+        if '"' in rest:
+            value = rest.split('"')[1].strip()
+        else:
+            value = rest.split("#")[0].strip()
+        if not value.startswith("#"):
+            continue
+        colours[f"{section}.{key.strip()}"] = value
+    out: dict[str, str] = {}
+    background = colours.get("colors.primary.background")
+    foreground = colours.get("colors.primary.foreground")
+    if background:
+        out["background"] = background
+    if foreground:
+        out["foreground"] = foreground
+    for index, name in enumerate(TERM_COLOUR_ORDER):
+        normal = colours.get(f"colors.normal.{name}")
+        bright = colours.get(f"colors.bright.{name}")
+        if normal:
+            out[f"color{index}"] = normal
+        if bright:
+            out[f"color{index + 8}"] = bright
+    return out
+
+
+def _start_windows(det: Detection, sandbox: Sandbox, child_env, children, lines, cand=None) -> float:
     """The fixed set: two tiled terminals, a floating clock, a dialog, GTK.
 
     One window at a time, each waited for before the next one starts. i3 tiles
@@ -967,15 +1021,24 @@ def _start_windows(det: Detection, sandbox: Sandbox, child_env, children, lines)
     """
     started = time.monotonic()
     terminal = det.terminal or "xterm"
+    palette = terminal_palette(cand) if cand is not None else {}
+    colour_args: list[str] = []
+    for name, value in sorted(palette.items()):
+        if name == "background":
+            colour_args += ["-bg", value]
+        elif name == "foreground":
+            colour_args += ["-fg", value]
+        else:
+            colour_args += ["-xrm", f"XTerm*{name}: {value}"]
+    if not palette:
+        colour_args = ["-bg", NEUTRAL_BACKGROUND, "-fg", NEUTRAL_FOREGROUND]
+
     spawn_args = {
         "xterm": lambda title, text: [
             det.tool(terminal).path or terminal,
             "-T",
             title,
-            "-bg",
-            NEUTRAL_BACKGROUND,
-            "-fg",
-            NEUTRAL_FOREGROUND,
+            *colour_args,
             "-e",
             "sh",
             "-c",
@@ -1162,8 +1225,9 @@ def _left_out(cand: Candidate, det: Detection, sandbox: Sandbox, screen, setter,
     out.append(
         Line(
             NOTE,
-            "the window contents are the harness's own sample text in neutral greys: a candidate "
-            "styles frames, the bar and the notifier, not the programs inside them",
+            "the window contents are the harness's own sample text: a candidate styles the "
+            "frames, the bar, the notifier and the terminal's colours, not the programs inside "
+            "them",
         )
     )
     out.append(Line(NOTE, f"one {screen[0]}x{screen[1]} screen: multi-monitor layouts and his own wallpaper are not shown"))

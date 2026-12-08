@@ -43,6 +43,7 @@ from i3paw.presets.adapters.i3 import I3Adapter  # noqa: E402
 from i3paw.presets.adapters.picom import PicomAdapter  # noqa: E402
 from i3paw.presets.adapters.polybar import PolybarAdapter  # noqa: E402
 from i3paw.presets.engine import build  # noqa: E402
+from i3paw.presets.terminal_adapter import TerminalAdapter  # noqa: E402
 from i3paw.render import (  # noqa: E402
     RENDERER_VERSION,
     candidates_dir,
@@ -50,6 +51,7 @@ from i3paw.render import (  # noqa: E402
     previews_root,
 )
 from i3paw.render.sidecar import sha256_file  # noqa: E402
+from i3paw.tools.alacritty import AlacrittySession  # noqa: E402
 from i3paw.tools.dunst import DunstSession  # noqa: E402
 from i3paw.tools.i3 import I3Session  # noqa: E402
 from i3paw.tools.picom import PicomSession  # noqa: E402
@@ -86,6 +88,22 @@ def materialise(look, where: Path) -> int:
             continue
         discovery = Discovery(tool=tool, primary=path, exists=True, files=[path])
         adapters[tool] = adapter_class(session_class(discovery, guard), guard)
+    # the terminal is the one component whose file the renderer draws with,
+    # so it is written the same way the app would write it
+    alacritty = where / "alacritty" / "alacritty.toml"
+    if alacritty.exists():
+        env = {"HOME": str(where)}
+        adapters["terminal"] = TerminalAdapter(
+            env=env,
+            home=str(where),
+            guard=guard,
+            alacritty=AlacrittySession(
+                Discovery(tool="alacritty", primary=alacritty, exists=True, files=[alacritty]),
+                guard,
+                env=env,
+                home=str(where),
+            ),
+        )
     outcome = build(look.preset, adapters, font_reason=lambda family: None)
     written = 0
     for plan in outcome.plans:

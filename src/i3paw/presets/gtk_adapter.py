@@ -24,8 +24,10 @@ from .adapter import (
     AdapterBase,
     Availability,
     Change,
+    Font,
     Plan,
     PresetError,
+    Row,
     Skip,
     Written,
 )
@@ -85,6 +87,7 @@ class GtkAdapter(AdapterBase):
     def plan(self, changes: Sequence[Change]) -> Plan:
         plan = Plan(adapter=self.id)
         kept: dict[str, str] = {}
+        current = self.session.values()
         for change in changes:
             component = self.component_for(change)
             problem = _validate(change)
@@ -96,6 +99,11 @@ class GtkAdapter(AdapterBase):
                 continue
             if value is not None:
                 kept[change.key] = value
+                # a row per key, so the coverage table and the page's checkboxes
+                # name the GTK component the look actually touches
+                plan.rows.append(
+                    Row(component, change.key, current.get(change.key), value, section="Settings")
+                )
         if not kept:
             return plan
         edit = self.session.plan_options(kept)
@@ -164,6 +172,42 @@ class GtkAdapter(AdapterBase):
         self.session.load()
 
     # -- what it cannot do ------------------------------------------------
+    # -- fonts and assets -------------------------------------------------
+    #: The settings.ini key each asset kind is written to. A look names a theme
+    #: and this adapter writes the name; whether the theme is installed was
+    #: checked before the change got here, and a name that is not installed is
+    #: the engine's Skip with the gate's own sentence.
+    ASSET_KEYS = {
+        "gtk-theme": "gtk-theme-name",
+        "icon-theme": "gtk-icon-theme-name",
+        "cursor-theme": "gtk-cursor-theme-name",
+    }
+
+    def font_change(self, font: Font) -> Change | None:
+        """The GTK font slot: settings.ini's one font key, "Family size"."""
+        target = font.target.split(".", 1)[1] if "." in font.target else font.target
+        if target != "ui":
+            raise PresetError(
+                f"GTK has no font slot called {target}: it has ui, and a monospace "
+                "family has no key in GTK3 to go in"
+            )
+        family, size = _split_font(self.session.raw("gtk-font-name") or "")
+        family = font.family or family
+        if not family:
+            return None
+        if font.size is not None:
+            size = str(font.size)
+        return Change(
+            "gtk", "gtk-font-name", f"{family} {size}".strip(), section="Settings",
+            line=font.line,
+        )
+
+    def asset_change(self, asset) -> Change | None:
+        key = self.ASSET_KEYS.get(asset.kind)
+        if key is None:
+            return None
+        return Change("gtk", key, asset.name, section="Settings", line=asset.line)
+
     def claims(self) -> list[tuple[str, str, str]]:
         """What the daemon publishes for the settings that are written."""
         values = {key: value for key, value in self.session.values().items() if value}
@@ -195,6 +239,15 @@ class GtkAdapter(AdapterBase):
             if asset is not None and not asset.ok:
                 notes.append(f"{key} is already set to {value!r}, and {asset.detail}")
         return tuple(notes)
+
+
+def _split_font(text: str) -> tuple[str, str]:
+    """``Sans 10`` as (family, size): the size is the trailing number, if any."""
+    tokens = text.strip().split()
+    size = ""
+    if tokens and tokens[-1].replace(".", "", 1).isdigit():
+        size = tokens.pop()
+    return " ".join(tokens), size
 
 
 def _validate(change: Change) -> str | None:
