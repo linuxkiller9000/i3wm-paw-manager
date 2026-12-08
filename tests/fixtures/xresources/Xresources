@@ -1,0 +1,18 @@
+! X resources: rendering, the pointer, and the two terminals that read this file.
+Xft.dpi:	96
+Xft.antialias:	1
+Xft.hinting:	1
+Xft.hintstyle:	hintslight
+Xft.rgba:	rgb
+Xft.lcdfilter:	lcddefault
+Xcursor.size:	24
+Xcursor.theme:	Adwaita
+
+XTerm*background:	#282828
+XTerm*foreground:	#ebdbb2
+XTerm*faceName:	JetBrains Mono
+XTerm*faceSize:	11
+
+URxvt.background:	#282828
+URxvt.foreground:	#ebdbb2
+URxvt.font:	xft:JetBrains Mono:size=11
