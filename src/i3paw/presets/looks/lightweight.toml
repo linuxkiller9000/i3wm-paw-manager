@@ -1,0 +1,383 @@
+[preset]
+id = "lightweight"
+name = "Lightweight"
+version = 1
+description = "Flat's colours with xrender, no blur, no shadows, full opacity."
+
+[[set]]
+tool = "i3"
+key = "client.background"
+value = "#17181a"
+
+[[set]]
+tool = "i3"
+key = "client.focused"
+value = "#3b82f6 #3b82f6 #17181a #3b82f6 #3b82f6"
+
+[[set]]
+tool = "i3"
+key = "client.focused_inactive"
+value = "#1f2124 #1f2124 #e4e6e8 #1f2124 #1f2124"
+
+[[set]]
+tool = "i3"
+key = "client.unfocused"
+value = "#141517 #141517 #c9ccd0 #141517 #141517"
+
+[[set]]
+tool = "i3"
+key = "client.urgent"
+value = "#ef4444 #ef4444 #17181a #ef4444 #ef4444"
+
+[[set]]
+tool = "i3"
+key = "client.placeholder"
+value = "#17181a #17181a #e4e6e8 #17181a #17181a"
+
+[[set]]
+tool = "i3"
+key = "gaps:inner"
+value = "6"
+
+[[set]]
+tool = "i3"
+key = "gaps:outer"
+value = "12"
+
+[[set]]
+tool = "i3"
+key = "bar.height"
+value = "28"
+
+[[set]]
+tool = "i3"
+key = "background"
+value = "#17181a"
+
+[[set]]
+tool = "i3"
+key = "statusline"
+value = "#e4e6e8"
+
+[[set]]
+tool = "i3"
+key = "separator"
+value = "#1f2124"
+
+[[set]]
+tool = "i3"
+key = "focused_workspace"
+value = "#3b82f6 #17181a #3b82f6"
+
+[[set]]
+tool = "i3"
+key = "active_workspace"
+value = "#1f2124 #e4e6e8 #1f2124"
+
+[[set]]
+tool = "i3"
+key = "inactive_workspace"
+value = "#17181a #8b9096 #17181a"
+
+[[set]]
+tool = "i3"
+key = "urgent_workspace"
+value = "#ef4444 #17181a #ef4444"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "backend"
+value = "xrender"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "vsync"
+value = "true"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "use-damage"
+value = "true"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "corner-radius"
+value = "0"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow"
+value = "false"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-radius"
+value = "0"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-offset-x"
+value = "0"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-offset-y"
+value = "0"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-opacity"
+value = "0.0"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-color"
+value = "#101112"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "active-opacity"
+value = "1.00"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "inactive-opacity"
+value = "1.00"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "blur-background"
+value = "false"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "blur-method"
+value = "dual_kawase"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "blur-strength"
+value = "0"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "height"
+value = "28"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "radius"
+value = "0"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "background"
+value = "#17181a"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "foreground"
+value = "#e4e6e8"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "line-size"
+value = "1"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "line-color"
+value = "#1f2124"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "padding-left"
+value = "4"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "padding-right"
+value = "4"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "module-margin-left"
+value = "1"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "module-margin-right"
+value = "1"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "width"
+value = "320"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "height"
+value = "120"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "origin"
+value = "top-right"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "offset"
+value = "(12, 12)"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "frame_width"
+value = "1"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "text_icon_padding"
+value = "10"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "corner_radius"
+value = "0"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "padding"
+value = "14"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "separator_color"
+value = "frame"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "transparency"
+value = "0"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "background"
+value = "#141517"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "foreground"
+value = "#c9ccd0"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "frame_color"
+value = "#1f2124"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "timeout"
+value = "6"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "background"
+value = "#17181a"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "foreground"
+value = "#e4e6e8"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "frame_color"
+value = "#3b82f6"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "timeout"
+value = "10"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "background"
+value = "#17181a"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "foreground"
+value = "#ef4444"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "frame_color"
+value = "#ef4444"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "timeout"
+value = "0"
+
+[[font]]
+target = "i3.title"
+size = 9
+
+[[font]]
+target = "i3.bar"
+size = 9
+
+[[font]]
+target = "polybar.bar"
+size = 9
+
+[[font]]
+target = "dunst.global"
+size = 9

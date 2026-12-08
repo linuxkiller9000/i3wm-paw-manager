@@ -1,0 +1,383 @@
+[preset]
+id = "tokyo-night"
+name = "Tokyo Night"
+version = 1
+description = "Deep blue night, rounded, the strongest blur of the seven."
+
+[[set]]
+tool = "i3"
+key = "client.background"
+value = "#1a1b26"
+
+[[set]]
+tool = "i3"
+key = "client.focused"
+value = "#7aa2f7 #7aa2f7 #1a1b26 #7aa2f7 #7aa2f7"
+
+[[set]]
+tool = "i3"
+key = "client.focused_inactive"
+value = "#292e42 #292e42 #c0caf5 #292e42 #292e42"
+
+[[set]]
+tool = "i3"
+key = "client.unfocused"
+value = "#16161e #16161e #a9b1d6 #16161e #16161e"
+
+[[set]]
+tool = "i3"
+key = "client.urgent"
+value = "#f7768e #f7768e #1a1b26 #f7768e #f7768e"
+
+[[set]]
+tool = "i3"
+key = "client.placeholder"
+value = "#1a1b26 #1a1b26 #c0caf5 #1a1b26 #1a1b26"
+
+[[set]]
+tool = "i3"
+key = "gaps:inner"
+value = "12"
+
+[[set]]
+tool = "i3"
+key = "gaps:outer"
+value = "24"
+
+[[set]]
+tool = "i3"
+key = "bar.height"
+value = "34"
+
+[[set]]
+tool = "i3"
+key = "background"
+value = "#1a1b26"
+
+[[set]]
+tool = "i3"
+key = "statusline"
+value = "#c0caf5"
+
+[[set]]
+tool = "i3"
+key = "separator"
+value = "#292e42"
+
+[[set]]
+tool = "i3"
+key = "focused_workspace"
+value = "#7aa2f7 #1a1b26 #7aa2f7"
+
+[[set]]
+tool = "i3"
+key = "active_workspace"
+value = "#292e42 #c0caf5 #292e42"
+
+[[set]]
+tool = "i3"
+key = "inactive_workspace"
+value = "#1a1b26 #565f89 #1a1b26"
+
+[[set]]
+tool = "i3"
+key = "urgent_workspace"
+value = "#f7768e #1a1b26 #f7768e"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "backend"
+value = "glx"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "vsync"
+value = "true"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "use-damage"
+value = "true"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "corner-radius"
+value = "10"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow"
+value = "true"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-radius"
+value = "20"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-offset-x"
+value = "-10"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-offset-y"
+value = "-10"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-opacity"
+value = "0.35"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "shadow-color"
+value = "#13131a"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "active-opacity"
+value = "0.97"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "inactive-opacity"
+value = "0.90"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "blur-background"
+value = "true"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "blur-method"
+value = "dual_kawase"
+
+[[set]]
+tool = "picom"
+section = "options"
+key = "blur-strength"
+value = "8"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "height"
+value = "34"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "radius"
+value = "10"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "background"
+value = "#1a1b26"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "foreground"
+value = "#c0caf5"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "line-size"
+value = "2"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "line-color"
+value = "#292e42"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "padding-left"
+value = "4"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "padding-right"
+value = "4"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "module-margin-left"
+value = "1"
+
+[[set]]
+tool = "polybar"
+section = "bar/main"
+key = "module-margin-right"
+value = "1"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "width"
+value = "380"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "height"
+value = "160"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "origin"
+value = "top-right"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "offset"
+value = "(18, 18)"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "frame_width"
+value = "2"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "text_icon_padding"
+value = "10"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "corner_radius"
+value = "10"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "padding"
+value = "14"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "separator_color"
+value = "frame"
+
+[[set]]
+tool = "dunst"
+section = "global"
+key = "transparency"
+value = "0"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "background"
+value = "#16161e"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "foreground"
+value = "#a9b1d6"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "frame_color"
+value = "#292e42"
+
+[[set]]
+tool = "dunst"
+section = "urgency_low"
+key = "timeout"
+value = "6"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "background"
+value = "#1a1b26"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "foreground"
+value = "#c0caf5"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "frame_color"
+value = "#7aa2f7"
+
+[[set]]
+tool = "dunst"
+section = "urgency_normal"
+key = "timeout"
+value = "10"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "background"
+value = "#1a1b26"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "foreground"
+value = "#f7768e"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "frame_color"
+value = "#f7768e"
+
+[[set]]
+tool = "dunst"
+section = "urgency_critical"
+key = "timeout"
+value = "0"
+
+[[font]]
+target = "i3.title"
+size = 10
+
+[[font]]
+target = "i3.bar"
+size = 10
+
+[[font]]
+target = "polybar.bar"
+size = 10
+
+[[font]]
+target = "dunst.global"
+size = 10
