@@ -1,8 +1,9 @@
 # Maintainer: dark flare
-# sha256sums is SKIP at the v0.2.0 tag on purpose: GitHub builds the archive
-# from the tag, so the tagged commit cannot carry its own tarball's sum. The real
-# sum for the v0.2.0 tarball is committed on main immediately after the tag, and
-# that is the one to build with. GitHub generates these archives on request and
+# The sum below is GitHub's archive of the v0.2.0 tag, taken from the tarball
+# makepkg downloaded on 2026-12-08. The v0.2.0 tag itself carries SKIP on
+# purpose: GitHub builds the archive from the tag, so the tagged commit cannot
+# carry its own tarball's sum, and this commit on main is where the real sum
+# lands. Build from main, not from the tag, if the sum matters. GitHub generates these archives on request and
 # does not promise they stay byte-identical, so a sum that stops matching is not
 # automatically a changed release: check the tarball against the tag, then update
 # the sum with `makepkg -g >> PKGBUILD`.
@@ -23,7 +24,7 @@ optdepends=(
   'xorg-server-xvfb: headless X server for the checks the tests run'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('741e7e6b60a7c1d939d9a7ece06f060fb5485763b31372bb8dc42fac52c36019')
 
 build() {
   cd "$pkgname-$pkgver"
