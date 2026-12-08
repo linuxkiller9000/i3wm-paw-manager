@@ -44,7 +44,7 @@ from .draw import BAD, NOTE, OK, WARN, Line, annotate, make_backdrop
 # The staleness test fails every committed render that was made by an older
 # version, which is the point: a preview nobody re-rendered is a preview that
 # lies about the current code.
-RENDERER_VERSION = "1"
+RENDERER_VERSION = "2"
 
 # One size for every render, so two pictures can be put side by side.
 SCREEN = (1920, 1080)
@@ -97,6 +97,15 @@ NEUTRAL_BACKGROUND = "#23262a"
 NEUTRAL_FOREGROUND = "#d8dee9"
 NOTIFICATION_SUMMARY = "i3paw"
 NOTIFICATION_BODY = "A notification, drawn by the candidate's dunst config."
+
+# What a theme the candidate names falls back to when this machine does not have
+# it. The strip says the missing name and this, because "the theme is missing"
+# on its own leaves the reader guessing what they are actually looking at.
+THEME_FALLBACK = {
+    "gtk": "the GTK window is drawn with Adwaita instead",
+    "icons": "the icons in the picture are Adwaita's instead",
+    "cursors": "any pointer in the picture is the default one instead",
+}
 
 
 class RenderUnavailable(RuntimeError):
@@ -564,7 +573,7 @@ def harness_i3_config(candidate: Candidate) -> tuple[str, tuple[str, ...]]:
         'for_window [class="(?i)xterm"] border normal',
         'for_window [class="(?i)xclock"] floating enable, move position 60 px 820 px',
         'for_window [class="(?i)xmessage"] floating enable, move position 420 px 300 px',
-        'for_window [class="(?i)gtk3-widget-factory"] floating enable, resize set 640 px 420 px, move position 1240 px 320 px',
+        'for_window [class="(?i)gtk3-widget-factory"] floating enable, resize set 640 px 420 px, move position 1120 px 300 px',
         "",
     ]
     return "\n".join(kept + rules), tuple(dropped)
@@ -766,10 +775,26 @@ def render_candidate(
         # 8. the launcher, over the layout
         if det.has("rofi"):
             theme = sandbox.home / ".config/rofi/config.rasi"
-            argv = [det.tool("rofi").path or "rofi", "-show", "run", "-filter", ""]
+            # Where the launcher sits is the harness's decision, not a look's: it
+            # goes in the lower middle third, smaller than its own default, so
+            # the two terminal frames and the focused border stay in the picture
+            # with the launcher open over them.
+            placement = (
+                "window { location: \"south\"; anchor: \"south\"; width: 560; "
+                "x-offset: -150; y-offset: 120; }"
+            )
+            argv = [
+                det.tool("rofi").path or "rofi",
+                "-show",
+                "run",
+                "-filter",
+                "",
+                "-theme-str",
+                placement,
+            ]
             if theme.is_file():
                 argv += ["-theme", str(theme)]
-                lines.append(Line(NOTE, "rofi is drawn with this candidate's theme"))
+                lines.append(Line(NOTE, "rofi is drawn with this candidate's theme; where it sits and how wide it is are the harness's"))
             else:
                 lines.append(Line(NOTE, "rofi is drawn with its own default theme: this candidate ships no rofi theme"))
             children.append(_spawn("rofi", argv, env=child_env, log=sandbox.log_path("rofi")))
@@ -1171,7 +1196,15 @@ def _left_out(cand: Candidate, det: Detection, sandbox: Sandbox, screen, setter,
             out.append(Line(WARN, f"missing font: {family} is not installed; fc-match would draw {answer or 'something else'} instead"))
     for (kind, name), installed in det.themes.items():
         if not installed:
-            out.append(Line(WARN, f"missing {kind} theme: {name} is not installed here, so nothing in the picture uses it"))
+            instead = THEME_FALLBACK.get(kind, "nothing in the picture uses it")
+            out.append(Line(WARN, f"missing {kind} theme: {name} is not installed here, so {instead}"))
+
+    # What the look asked for and this machine could not give it. A candidate
+    # records only what was written, so without this the strip would name the
+    # fallback and never the theme the look actually names.
+    for kind, name in cand.skipped_assets():
+        instead = THEME_FALLBACK.get(kind, "nothing in the picture uses it")
+        out.append(Line(WARN, f"the look asks for the {kind} theme {name}, which is not installed here, so {instead}"))
 
     if not det.has("gtk3-widget-factory"):
         out.append(Line(WARN, "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked"))

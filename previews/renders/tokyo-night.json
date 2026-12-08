@@ -3,22 +3,20 @@
     "dunst: [global] frame_color is not a key dunst reads in this section",
     "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
     "blur is configured but the compositor is running the xrender backend, which cannot blur: this machine gave it no GL",
-    "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
-    "missing: rofi is not installed, so the picture has no launcher",
-    "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
-    "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked",
+    "rofi is drawn with this candidate's theme; where it sits and how wide it is are the harness's",
+    "the look asks for the gtk theme Tokyonight-Dark, which is not installed here, so the GTK window is drawn with Adwaita instead",
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "fading, blur are configured but a still cannot show them",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
     "the window contents are the harness's own sample text: a candidate styles the frames, the bar, the notifier and the terminal's colours, not the programs inside them",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
-    "captured with scrot; the backdrop was set with xsetroot"
+    "captured with scrot; the backdrop was set with feh"
   ],
   "candidate": "tokyo-night",
-  "candidate_sha256": "0133ce53be526e164afc36b8e4778a4d6378c7bec9b5bdb3a3c9a0e2b52e57c6",
-  "font_set_sha256": "a8dd0b7f92ef9ab2ed349735789be2f1286d93727c52d28e3d8f4d4babaf8a59",
+  "candidate_sha256": "74cc61e80e504f88e2b0838c4516b41f2c97ad9051ef6ecf4820e15bcc97e6ee",
+  "font_set_sha256": "b3bbc7f044a8102b8c4f0236aafdaaa33fc91b7405ab31a67684faf8bb4d5f62",
   "fonts": {
-    "Inter": "not installed; fc-match says DejaVu Sans"
+    "Inter": "Inter"
   },
   "host": {
     "machine": "x86_64",
@@ -26,10 +24,10 @@
     "system": "Linux"
   },
   "image": "tokyo-night.png",
-  "image_sha256": "52ba004cd5253eab0d95f7d49fe2db0037473fdd9ea5934f19222bac8f5cceeb",
+  "image_sha256": "f58bdd3ee96a08d1f186f42919d40bd3f8386b48ef26a7d5a44a188ae1610209",
   "image_size": [
     1920,
-    1360
+    1324
   ],
   "nondeterminism": [
     "the bar's date module prints the current date and time",
@@ -41,9 +39,9 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T15:13:48+02:00",
-  "renderer_source_sha256": "90eaa1ec90e7abc5271928c9baec8f08959589736dbb831b9ea8615d070e64b5",
-  "renderer_version": "1",
+  "rendered_at": "2026-12-08T17:15:34+02:00",
+  "renderer_source_sha256": "63a87f9ca022bb69a77b8a251e21704a39f547cfd504b7389340b4d1ed8b2d27",
+  "renderer_version": "2",
   "schema": 1,
   "screen": [
     1920,
@@ -51,16 +49,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 51.17434599992521,
-    "dbus_ms": 40.17699099995298,
-    "dunst_ms": 5.2058730000226205,
-    "i3_ms": 90.27951699999903,
-    "picom_ms": 45.533065999961764,
-    "polybar_ms": 48.976825999943685,
-    "strip_px": 280.0,
-    "total": 4719.858593000026,
-    "windows_ms": 369.1567739999755,
-    "xvfb_ms": 34.89506299990808
+    "capture_ms": 197.41045800003576,
+    "dbus_ms": 40.30499600003168,
+    "dunst_ms": 12.718261000031816,
+    "i3_ms": 92.8409709999869,
+    "picom_ms": 49.39337799999066,
+    "polybar_ms": 100.88192900002468,
+    "strip_px": 244.0,
+    "total": 6437.525846999961,
+    "windows_ms": 1388.3015149999665,
+    "xvfb_ms": 42.701416999989306
   },
   "tools": {
     "Xvfb": "installed",
@@ -70,9 +68,9 @@
     "i3": "i3 version 4.24 (2024-11-06) \u00a9 2009 Michael Stapelberg and contributors",
     "picom": "v13 (https://github.com/yshui/picom.git revision 244c795)",
     "polybar": "polybar 3.5.5",
-    "rofi": "missing",
+    "rofi": "Version: 1.7.1",
     "scrot": "scrot version 1.7",
-    "wallpaper setter": "xsetroot",
+    "wallpaper setter": "feh",
     "xdotool": "xdotool version 3.20160805.1"
   }
 }

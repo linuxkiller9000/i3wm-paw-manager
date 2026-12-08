@@ -1,23 +1,65 @@
 /* mocha: the launcher, from the expansion plan section 12.
    rofi's own format is the fourth dialect the app has to parse, and that
    parser is a later piece of work; this file is here so the launcher in the
-   picture is the look's launcher and not rofi's default theme. */
+   picture is the look's launcher and not rofi's default theme.
+
+   Every colour a widget draws is named here rather than inherited from rofi's
+   built-in theme: a rasi file that sets only the window leaves the input bar
+   and the rows in rofi's own light defaults, which is a picture of rofi, not of
+   the look. */
 
 * {
   font: "Inter 10";
+  background-color: #1e1e2e;
+  text-color: #cdd6f4;
+  border-color: #89b4fa;
+  background: #1e1e2e;
+  foreground: #cdd6f4;
 }
 
 window {
-  width: 640; border: 2; border-radius: 12;
-  border-color: #89b4fa; background-color: #1e1e2e;
-  padding: 16; location: center; anchor: center;
+  width: 42em; border: 2; border-radius: 12;
+  padding: 14px; location: center; anchor: center;
+    background-color: #1a1b26;
+    border-color: #292e42;
+    border: 2px;
+    border-radius: 10px;
+    transparency: "real";
 }
-mainbox  { spacing: 8; padding: 8; }
-inputbar { padding: 8 12; background-color: #181825; border-radius: 8; text-color: #cdd6f4; }
-prompt   { padding: 0 8 0 0; text-color: #89b4fa; }
-listview { lines: 8; columns: 1; spacing: 4; fixed-height: true; scrollbar: false; }
-element  { padding: 6 10; border-radius: 8; spacing: 8; }
-element normal.normal    { background-color: transparent; text-color: #cdd6f4; }
-element selected.normal  { background-color: #313244; text-color: #cdd6f4; }
-element-text { highlight: bold #89b4fa; }
-element-icon { size: 1.2em; }
+mainbox  { spacing: 8px; padding: 8; background-color: inherit; 
+    background-color: #16161e;
+}
+inputbar { padding: 6px; background-color: #181825; text-color: #cdd6f4; border-radius: 8; 
+    background-color: #292e42;
+    border-radius: 8px;
+}
+prompt   { padding: 0 8 0 0; text-color: inherit; background-color: inherit; 
+    text-color: #a9b1d6;
+}
+entry    { text-color: #c0caf5; background-color: inherit; 
+    cursor-color: #7aa2f7;
+}
+listview { lines: 10; columns: 1; spacing: 4; fixed-height: true; scrollbar: false; background-color: inherit; 
+    background-color: #16161e;
+    border-radius: 8px;
+}
+element  { padding: 6px; border-radius: 8; spacing: 8; background-color: inherit; text-color: inherit; 
+    background-color: #1a1b26;
+    text-color: #c0caf5;
+}
+element normal.normal    { background-color: inherit; text-color: inherit; }
+element selected.normal  { background-color: #00000022; text-color: inherit; }
+element-text { background-color: inherit; text-color: inherit; highlight: bold #89b4fa; 
+    text-color: #c0caf5;
+    highlight: bold;
+}
+element-icon { size: 20px; background-color: inherit; }
+scrollbar {
+    handle-color: #7aa2f7;
+    handle-width: 4px;
+}
+
+button {
+    text-color: #7aa2f7;
+}
+

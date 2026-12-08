@@ -2,22 +2,19 @@
   "annotations": [
     "dunst: [global] frame_color is not a key dunst reads in this section",
     "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
-    "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
-    "missing: rofi is not installed, so the picture has no launcher",
-    "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
+    "rofi is drawn with its own default theme: this candidate ships no rofi theme",
     "missing font: JetBrains Mono is not installed; fc-match would draw DejaVu Sans instead",
-    "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked",
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
-    "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
+    "the window contents are the harness's own sample text: a candidate styles the frames, the bar, the notifier and the terminal's colours, not the programs inside them",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
-    "captured with scrot; the backdrop was set with xsetroot"
+    "captured with scrot; the backdrop was set with feh"
   ],
   "candidate": "plain",
   "candidate_sha256": "e6ce5678b02ac9ae07fec2be3db18595bbb7f0f7eaeaa7213f8918baf282178c",
-  "font_set_sha256": "39ec8f73eddf95d2c6979bb376a022b80e2f77418aa422ce0896059bc3a530b7",
+  "font_set_sha256": "09e6005f928cc4d2bdaa5bec5762f1b23e7621784c243f2a12ff9726eae4409c",
   "fonts": {
-    "Inter": "not installed; fc-match says DejaVu Sans",
+    "Inter": "Inter",
     "JetBrains Mono": "not installed; fc-match says DejaVu Sans"
   },
   "host": {
@@ -26,10 +23,10 @@
     "system": "Linux"
   },
   "image": "plain.png",
-  "image_sha256": "013b12ba5c0e2c1cb66dfd5ebf66a9d62c365d4d185c0cd552065b857dd0b25e",
+  "image_sha256": "00ea46881fd215b9584c46351c17a5004742f87e38be1cce63e2dbace01a2253",
   "image_size": [
     1920,
-    1342
+    1288
   ],
   "nondeterminism": [
     "the bar's date module prints the current date and time",
@@ -41,9 +38,9 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:47:51+02:00",
-  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
-  "renderer_version": "1",
+  "rendered_at": "2026-12-08T17:15:19+02:00",
+  "renderer_source_sha256": "63a87f9ca022bb69a77b8a251e21704a39f547cfd504b7389340b4d1ed8b2d27",
+  "renderer_version": "2",
   "schema": 1,
   "screen": [
     1920,
@@ -51,16 +48,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 50.39841900003239,
-    "dbus_ms": 0.08039099998313759,
-    "dunst_ms": 5.49996199998759,
-    "i3_ms": 46.96752800003878,
-    "picom_ms": 44.292997000013656,
-    "polybar_ms": 46.22980800002097,
-    "strip_px": 262.0,
-    "total": 1885.6547949999936,
-    "windows_ms": 166.345653999997,
-    "xvfb_ms": 46.27422800001568
+    "capture_ms": 83.6582140000246,
+    "dbus_ms": 40.291617999969276,
+    "dunst_ms": 8.563330000015412,
+    "i3_ms": 72.43708399994375,
+    "picom_ms": 46.3697460000958,
+    "polybar_ms": 52.963317000035204,
+    "strip_px": 208.0,
+    "total": 5253.92685199995,
+    "windows_ms": 819.335107000029,
+    "xvfb_ms": 42.206067999927654
   },
   "tools": {
     "Xvfb": "installed",
@@ -70,9 +67,9 @@
     "i3": "i3 version 4.24 (2024-11-06) \u00a9 2009 Michael Stapelberg and contributors",
     "picom": "v13 (https://github.com/yshui/picom.git revision 244c795)",
     "polybar": "polybar 3.5.5",
-    "rofi": "missing",
+    "rofi": "Version: 1.7.1",
     "scrot": "scrot version 1.7",
-    "wallpaper setter": "xsetroot",
+    "wallpaper setter": "feh",
     "xdotool": "xdotool version 3.20160805.1"
   }
 }

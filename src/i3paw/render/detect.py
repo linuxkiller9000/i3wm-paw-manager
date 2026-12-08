@@ -246,6 +246,10 @@ def theme_installed(kind: str, name: str, env: dict[str, str] | None = None) -> 
     """
     if not name:
         return False
+    if kind == "gtk" and name == "Adwaita":
+        # GTK3 ships Adwaita compiled in, so there is no directory to find and
+        # the window is drawn with it whether or not /usr/share/themes has it.
+        return True
     for root in theme_dirs(kind, env):
         folder = root / name
         if not folder.is_dir():

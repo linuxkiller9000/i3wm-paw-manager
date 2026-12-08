@@ -28,6 +28,7 @@ rendering its preview fails the build instead of shipping a picture that lies.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -35,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from i3paw.assets.gate import AssetGate  # noqa: E402
 from i3paw.config.backup import Guard  # noqa: E402
 from i3paw.config.paths import Discovery  # noqa: E402
 from i3paw.presets import store  # noqa: E402
@@ -43,9 +45,11 @@ from i3paw.presets.adapters.i3 import I3Adapter  # noqa: E402
 from i3paw.presets.adapters.picom import PicomAdapter  # noqa: E402
 from i3paw.presets.adapters.polybar import PolybarAdapter  # noqa: E402
 from i3paw.presets.engine import build  # noqa: E402
+from i3paw.presets.gtk_adapter import GtkAdapter  # noqa: E402
 from i3paw.presets.terminal_adapter import TerminalAdapter  # noqa: E402
 from i3paw.render import (  # noqa: E402
     RENDERER_VERSION,
+    SKIPPED_ASSETS,
     candidates_dir,
     discover_candidates,
     previews_root,
@@ -53,9 +57,11 @@ from i3paw.render import (  # noqa: E402
 from i3paw.render.sidecar import sha256_file  # noqa: E402
 from i3paw.tools.alacritty import AlacrittySession  # noqa: E402
 from i3paw.tools.dunst import DunstSession  # noqa: E402
+from i3paw.tools.gtk import GtkSession  # noqa: E402
 from i3paw.tools.i3 import I3Session  # noqa: E402
 from i3paw.tools.picom import PicomSession  # noqa: E402
 from i3paw.tools.polybar import PolybarSession  # noqa: E402
+from i3paw.tools.rofi import RofiAdapter, RofiSession  # noqa: E402
 
 BASE = "mocha"
 TOOLS = (
@@ -104,7 +110,40 @@ def materialise(look, where: Path) -> int:
                 home=str(where),
             ),
         )
-    outcome = build(look.preset, adapters, font_reason=lambda family: None)
+    # rofi and GTK are the two components the renderer draws with, so they are
+    # written here as well: a candidate that carries no launcher theme and no
+    # theme name is a picture with no launcher and no GTK half in it, which is
+    # exactly what the previews were until now.
+    #
+    # The environment is this machine's, with HOME moved into the candidate: the
+    # themes a look names are looked up where the render will look for them, so
+    # a name that resolves here is a name the picture can draw.
+    env = {**os.environ, "HOME": str(where)}
+    gate = AssetGate(env=env, home=str(where))
+    rofi_config = where / "rofi" / "config.rasi"
+    if rofi_config.exists():
+        adapters["rofi"] = RofiAdapter(
+            RofiSession(
+                Discovery(tool="rofi", primary=rofi_config, exists=True, files=[rofi_config]),
+                guard,
+                env=env,
+                home=str(where),
+            )
+        )
+    gtk_config = where / "gtk" / "settings.ini"
+    if gtk_config.exists():
+        gtk = GtkAdapter(GtkSession(path=gtk_config, guard=guard, env=env, home=str(where)))
+        # one adapter, three names: the theme, the icon theme and the cursor
+        # theme are the same settings.ini, and the engine looks an asset up by
+        # the component it belongs to.
+        for name in ("gtk", "icons", "cursors"):
+            adapters[name] = gtk
+    # the gate answers "is this theme, icon set or cursor theme installed", and
+    # it reads the environment the render runs in: a candidate is made for the
+    # machine that will draw it, and an asset that is not here is skipped with
+    # the sentence the strip repeats, rather than written as a name that would
+    # land nowhere.
+    outcome = build(look.preset, adapters, font_reason=lambda family: None, gate=gate)
     written = 0
     for plan in outcome.plans:
         if plan.changed:
@@ -112,6 +151,18 @@ def materialise(look, where: Path) -> int:
             written += 1
     for junk in where.rglob("*.bak"):
         junk.unlink()
+    # what the look asked for and this machine could not give it. A candidate
+    # holds only what was written, so without this the strip can name the
+    # fallback but never the theme the look actually names.
+    words = {"gtk-theme": "gtk", "icon-theme": "icons", "cursor-theme": "cursors"}
+    missing = [
+        f"{words[entry.change.kind]}: {entry.change.name}"
+        for entry in outcome.skipped
+        if getattr(entry.change, "kind", "") in words
+    ]
+    (where / SKIPPED_ASSETS).write_text(
+        "".join(f"{line}\n" for line in missing), encoding="utf-8"
+    )
     return written
 
 

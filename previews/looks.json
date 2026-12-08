@@ -2,47 +2,47 @@
   "base": "mocha",
   "looks": {
     "catppuccin-latte": {
-      "candidate_sha256": "0207eae097b776eb652b717a95c1740d0a551710293379b83f4d50efca78ae87",
-      "look_sha256": "a9cdad3cb7b3ab038288d04ff3b886df3b610621424e7f9888fd77973b9d38b3",
+      "candidate_sha256": "3514d4e9b1aa10b2380b502957c5665e3628b3105a497cd3697eed6dffb0326d",
+      "look_sha256": "d46e935b031dab011ab12f3f6685ff38f9eaa15dc4518efa3217e15482347961",
       "render": "previews/renders/catppuccin-latte.png",
       "sidecar": "previews/renders/catppuccin-latte.json"
     },
     "catppuccin-mocha": {
-      "candidate_sha256": "afb4a482ee33bc9e6b4cbfd15d8c97845f9b2a186e546280a83e61fc4999494c",
-      "look_sha256": "e2a78ad979ce808340ecaf536eb854aa904d93d88360e84bece78b4c1f274c0e",
+      "candidate_sha256": "2af133dae71cc703fb62615088b7ba532a6896e3a217536be4e4c0f77a691905",
+      "look_sha256": "d067ca197485f79ebc6d027e71b87037b28d4fa867b1bd412d907953ddc06800",
       "render": "previews/renders/catppuccin-mocha.png",
       "sidecar": "previews/renders/catppuccin-mocha.json"
     },
     "flat": {
-      "candidate_sha256": "76e50641d7345bf6e79c07031f5c0e1a31ec9820a1ef9d958cbf988d166e9e2c",
+      "candidate_sha256": "0db8d6a2cc3f5108f0a7f1ff441422bb7260d7e020cf04a2322b18f692cfe15e",
       "look_sha256": "342f8837265782eda521086fe85c39fb20244644e460cf8b6496afdeeb9256e3",
       "render": "previews/renders/flat.png",
       "sidecar": "previews/renders/flat.json"
     },
     "gruvbox-dark-faded": {
-      "candidate_sha256": "6630a34f67dedc957f9cec75765ef13e3b6d39b3d0072020ca6d83faf1c2e9f2",
+      "candidate_sha256": "963e3fb987e370abdd1ec66ceeba91713fcfc99d021dd597c7cfb6a6870e4ab6",
       "look_sha256": "3fff993c264db6c37e0915697d525482d713dd5999769bb6bc7acea64612a36d",
       "render": "previews/renders/gruvbox-dark-faded.png",
       "sidecar": "previews/renders/gruvbox-dark-faded.json"
     },
     "lightweight": {
-      "candidate_sha256": "73929fd022324113e8167fdecf7279c5437e0749104592ca88434d47de99988e",
+      "candidate_sha256": "7fce430d45a8a96cb215e435b898c4b75fdb04a59a94e747db704578f346ac07",
       "look_sha256": "3d1c8ce75adc4af430376300d43a543ff57aa75c053bb4772ec20c1c1bf88cb7",
       "render": "previews/renders/lightweight.png",
       "sidecar": "previews/renders/lightweight.json"
     },
     "nord": {
-      "candidate_sha256": "4f2d0fcd454a98144faf4c2f251ab29f9fcb45af079b4ea3f7638194c0ae3aa1",
+      "candidate_sha256": "356b474cbf2838dd736d511f97d3024a9354a4b6aeb0425c6f46d609bf9cde61",
       "look_sha256": "3e461ac5840585c72c1c92d2780ac4ebc6c99b3afabc64e814d17ed4a389b296",
       "render": "previews/renders/nord.png",
       "sidecar": "previews/renders/nord.json"
     },
     "tokyo-night": {
-      "candidate_sha256": "0133ce53be526e164afc36b8e4778a4d6378c7bec9b5bdb3a3c9a0e2b52e57c6",
+      "candidate_sha256": "74cc61e80e504f88e2b0838c4516b41f2c97ad9051ef6ecf4820e15bcc97e6ee",
       "look_sha256": "201b9db1390f7247e237fe5f694b190d8e92d50a523cb34290a262731925bc13",
       "render": "previews/renders/tokyo-night.png",
       "sidecar": "previews/renders/tokyo-night.json"
     }
   },
-  "renderer": "1"
+  "renderer": "2"
 }

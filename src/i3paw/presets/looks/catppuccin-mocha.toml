@@ -668,7 +668,7 @@ size = 10
 
 [[asset]]
 kind = "gtk-theme"
-name = "Catppuccin-Mocha"
+name = "Catppuccin-Mocha-Standard-Mauve"
 on_missing = "skip"
 
 [[asset]]

@@ -45,6 +45,11 @@ TOOL_FILES: dict[str, str] = {
 
 GTK_SETTINGS = "gtk/settings.ini"
 
+# What the look asked for and this machine could not give it, one "kind: name"
+# per line. The configs in a candidate record what was written, so the strip
+# needs this file to be able to name the theme the look actually names.
+SKIPPED_ASSETS = "skipped-assets.txt"
+
 WALLPAPER_NAMES = ("wallpaper.png", "wallpaper.jpg", "wallpaper.jpeg", "wallpaper.webp")
 
 # Font families a candidate names, per file format. Each pattern captures the
@@ -179,6 +184,18 @@ class Candidate:
                 entry = (kind, match.group("name"))
                 if entry not in found:
                     found.append(entry)
+        return tuple(found)
+
+    def skipped_assets(self) -> tuple[tuple[str, str], ...]:
+        """Themes the look names that this machine could not supply."""
+        path = self.root / SKIPPED_ASSETS
+        if not path.is_file():
+            return ()
+        found: list[tuple[str, str]] = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            kind, _, name = line.partition(": ")
+            if kind.strip() and name.strip():
+                found.append((kind.strip(), name.strip()))
         return tuple(found)
 
     def wallpaper(self) -> Path | None:

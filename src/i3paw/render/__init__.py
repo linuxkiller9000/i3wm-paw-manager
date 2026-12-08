@@ -14,7 +14,7 @@ multi-monitor layouts, his own wallpaper unless a candidate ships one, GTK4 and
 libadwaita apps unless one is installed, Qt apps, browsers, and per-app rules.
 """
 
-from .candidate import Candidate, discover_candidates
+from .candidate import SKIPPED_ASSETS, Candidate, discover_candidates
 from .detect import Detection, component_label, detect
 from .harness import (
     RENDERER_VERSION,
@@ -38,6 +38,7 @@ __all__ = [
     "RenderFailed",
     "RenderResult",
     "RenderUnavailable",
+    "SKIPPED_ASSETS",
     "SCREEN",
     "Sidecar",
     "candidates_dir",

@@ -3,22 +3,22 @@
     "dunst: [global] frame_color is not a key dunst reads in this section",
     "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
     "blur is configured but the compositor is running the xrender backend, which cannot blur: this machine gave it no GL",
-    "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
-    "missing: rofi is not installed, so the picture has no launcher",
-    "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
-    "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked",
+    "rofi is drawn with this candidate's theme; where it sits and how wide it is are the harness's",
+    "missing cursors theme: Adwaita is not installed here, so any pointer in the picture is the default one instead",
+    "the look asks for the gtk theme Adwaita, which is not installed here, so the GTK window is drawn with Adwaita instead",
+    "the look asks for the cursors theme Adwaita, which is not installed here, so any pointer in the picture is the default one instead",
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "fading are configured but a still cannot show them",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
     "the window contents are the harness's own sample text: a candidate styles the frames, the bar, the notifier and the terminal's colours, not the programs inside them",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
-    "captured with scrot; the backdrop was set with xsetroot"
+    "captured with scrot; the backdrop was set with feh"
   ],
   "candidate": "lightweight",
-  "candidate_sha256": "73929fd022324113e8167fdecf7279c5437e0749104592ca88434d47de99988e",
-  "font_set_sha256": "a8dd0b7f92ef9ab2ed349735789be2f1286d93727c52d28e3d8f4d4babaf8a59",
+  "candidate_sha256": "7fce430d45a8a96cb215e435b898c4b75fdb04a59a94e747db704578f346ac07",
+  "font_set_sha256": "b3bbc7f044a8102b8c4f0236aafdaaa33fc91b7405ab31a67684faf8bb4d5f62",
   "fonts": {
-    "Inter": "not installed; fc-match says DejaVu Sans"
+    "Inter": "Inter"
   },
   "host": {
     "machine": "x86_64",
@@ -26,7 +26,7 @@
     "system": "Linux"
   },
   "image": "lightweight.png",
-  "image_sha256": "8de1649435309d2fb101f8d2a186df0337ceb9a4f99104c01e229ca77418401d",
+  "image_sha256": "f7e22db705f2f663ab07ecdd51a2c299e4412bbb6fb4e0bb905d93408a94cb44",
   "image_size": [
     1920,
     1360
@@ -41,9 +41,9 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T15:13:22+02:00",
-  "renderer_source_sha256": "90eaa1ec90e7abc5271928c9baec8f08959589736dbb831b9ea8615d070e64b5",
-  "renderer_version": "1",
+  "rendered_at": "2026-12-08T17:14:39+02:00",
+  "renderer_source_sha256": "63a87f9ca022bb69a77b8a251e21704a39f547cfd504b7389340b4d1ed8b2d27",
+  "renderer_version": "2",
   "schema": 1,
   "screen": [
     1920,
@@ -51,16 +51,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 51.161869999987175,
-    "dbus_ms": 40.3470799999468,
-    "dunst_ms": 6.139150000080917,
-    "i3_ms": 87.43676000005962,
-    "picom_ms": 44.23431400005029,
-    "polybar_ms": 48.38465199998154,
+    "capture_ms": 82.3293470000408,
+    "dbus_ms": 40.278470999965066,
+    "dunst_ms": 10.843872999998894,
+    "i3_ms": 72.77484700000514,
+    "picom_ms": 46.60336699998879,
+    "polybar_ms": 52.927104999980656,
     "strip_px": 280.0,
-    "total": 4670.847614999957,
-    "windows_ms": 311.3384709999991,
-    "xvfb_ms": 45.973590000016884
+    "total": 6186.344715000018,
+    "windows_ms": 1680.8285060000117,
+    "xvfb_ms": 41.08605700002954
   },
   "tools": {
     "Xvfb": "installed",
@@ -70,9 +70,9 @@
     "i3": "i3 version 4.24 (2024-11-06) \u00a9 2009 Michael Stapelberg and contributors",
     "picom": "v13 (https://github.com/yshui/picom.git revision 244c795)",
     "polybar": "polybar 3.5.5",
-    "rofi": "missing",
+    "rofi": "Version: 1.7.1",
     "scrot": "scrot version 1.7",
-    "wallpaper setter": "xsetroot",
+    "wallpaper setter": "feh",
     "xdotool": "xdotool version 3.20160805.1"
   }
 }
