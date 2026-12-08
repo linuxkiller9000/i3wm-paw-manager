@@ -1,8 +1,8 @@
 """The asset gate: does the thing a preset names exist on this machine?
 
-Four kinds of asset are named by a look and owned by nobody: a font family, an
-icon theme, a cursor theme and a wallpaper file. All four share one rule, so
-they share one check:
+Five kinds of asset are named by a look and owned by nobody: a font family, an
+icon theme, a cursor theme, a GTK theme and a wallpaper file. All five share one
+rule, so they share one check:
 
     resolve what was asked for, compare what came back to what was asked, and
     when they differ leave the setting exactly as it is and say what is missing.
@@ -41,8 +41,9 @@ FONT = "font"
 ICON = "icon-theme"
 CURSOR = "cursor-theme"
 WALLPAPER = "wallpaper"
+GTK = "gtk-theme"
 
-KINDS = (FONT, ICON, CURSOR, WALLPAPER)
+KINDS = (FONT, ICON, CURSOR, WALLPAPER, GTK)
 
 INSTALLED = "installed"
 MISSING = "missing"
@@ -111,6 +112,7 @@ class Gap:
             ICON: "icon theme",
             CURSOR: "cursor theme",
             WALLPAPER: "wallpaper",
+            GTK: "gtk theme",
         }.get(self.kind, self.kind)
         return f"{what} {self.name}: {self.detail or self.reason}"
 
@@ -196,7 +198,7 @@ def _is_number(text: str) -> bool:
 
 
 class AssetGate:
-    """Resolve the four kinds of asset, and say what came back.
+    """Resolve the five kinds of asset, and say what came back.
 
     Everything the gate touches is injectable, so a test can answer for a
     machine it does not have: ``run`` replaces the subprocess call, ``which``
@@ -244,7 +246,19 @@ class AssetGate:
         roots.extend(directory / "icons" for directory in self.data_dirs())
         return roots
 
-    # -- the four checks --------------------------------------------------
+    def gtk_roots(self) -> list[Path]:
+        """Where GTK themes are looked for, which is not where icon themes are.
+
+        A GTK theme lives under ``themes/`` (``~/.themes`` for the old per-user
+        location), an icon theme under ``icons/``; the same name can exist in
+        one and not the other, so they are searched separately rather than
+        assumed to be the same list.
+        """
+        roots = [self.home / ".themes", self.data_home() / "themes"]
+        roots.extend(directory / "themes" for directory in self.data_dirs())
+        return roots
+
+    # -- the checks -------------------------------------------------------
     def font(self, family: str) -> Asset:
         """Is this family installed, and does fontconfig agree it is that family?"""
         name = family.strip()
@@ -365,7 +379,25 @@ class AssetGate:
         self.cache[(CURSOR, name)] = asset
         return asset
 
-    def _theme(self, kind: str, name: str, *, require_cursors: bool) -> Asset:
+    def gtk_theme(self, name: str) -> Asset:
+        """A GTK3 theme is a directory with ``gtk-3.0/gtk.css`` inside it.
+
+        The ``gtk.css`` is the part that matters: a theme with only ``gtk-2.0``
+        in it does not change a GTK3 application at all, so a name that exists
+        without that file is missing for this purpose, not installed.
+        """
+        cached = self.cache.get((GTK, name))
+        if cached is not None:
+            return cached
+        asset = self._theme(
+            GTK, name, require_cursors=False, requires=("gtk-3.0", "gtk.css"),
+            roots=self.gtk_roots(),
+        )
+        self.cache[(GTK, name)] = asset
+        return asset
+
+    def _theme(self, kind: str, name: str, *, require_cursors: bool,
+               requires: tuple[str, ...] = (), roots: list[Path] | None = None) -> Asset:
         """An icon theme is a directory with ``index.theme``; a cursor theme is
         a directory with files under ``cursors/``.
 
@@ -395,7 +427,7 @@ class AssetGate:
                             detail=f"default inherits {inherited}",
                             source="index.theme",
                         )
-        for root in self.theme_roots():
+        for root in (roots if roots is not None else self.theme_roots()):
             folder = root / wanted
             if not folder.is_dir():
                 continue
@@ -412,6 +444,19 @@ class AssetGate:
                         source="cursors/",
                     )
                 continue
+            if requires:
+                needed = folder.joinpath(*requires)
+                if needed.is_file():
+                    return Asset(
+                        kind,
+                        wanted,
+                        INSTALLED,
+                        resolved=folder.name,
+                        path=str(folder),
+                        detail=f"{folder} holds {'/'.join(requires)}",
+                        source="/".join(requires),
+                    )
+                continue
             index = folder / "index.theme"
             if index.is_file():
                 return Asset(
@@ -423,7 +468,8 @@ class AssetGate:
                     detail=f"{folder} has index.theme",
                     source="index.theme",
                 )
-        roots = ", ".join(str(root) for root in self.theme_roots())
+        searched = roots if roots is not None else self.theme_roots()
+        roots = ", ".join(str(root) for root in searched)
         return Asset(
             kind,
             wanted,
@@ -480,6 +526,8 @@ class AssetGate:
             return self.cursor_theme(name)
         if kind == WALLPAPER:
             return self.wallpaper(name)
+        if kind == GTK:
+            return self.gtk_theme(name)
         raise ValueError(f"{kind!r} is not an asset kind this gate checks")
 
     def gate(self, kind: str, name: str) -> Gated:
@@ -595,6 +643,7 @@ __all__ = [
     "Gated",
     "ICON",
     "INSTALLED",
+    "GTK",
     "KINDS",
     "MISSING",
     "UNCHECKED",

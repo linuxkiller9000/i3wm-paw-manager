@@ -77,7 +77,7 @@ FONT_TARGETS: tuple[str, ...] = (
     "terminal",
 )
 
-ASSET_KINDS: tuple[str, ...] = ("font", "icon-theme", "cursor-theme")
+ASSET_KINDS: tuple[str, ...] = ("font", "icon-theme", "cursor-theme", "gtk-theme")
 ON_MISSING: tuple[str, ...] = ("skip", "fail")
 WALLPAPER_KINDS: tuple[str, ...] = ("generated", "file")
 WALLPAPER_MODES: tuple[str, ...] = ("fill", "fit", "center", "tile", "stretch")

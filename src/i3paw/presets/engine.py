@@ -30,8 +30,18 @@ from .transaction import Review, review
 
 # Which component an entry that is not a [[set]] belongs to, so that leaving a
 # component out also leaves out the font and asset entries that go with it.
-ASSET_COMPONENTS = {"icon-theme": "icons", "cursor-theme": "cursors", "font": "fonts"}
-ASSET_TOOLS = {"icon-theme": "icons", "cursor-theme": "cursors", "font": "fonts"}
+ASSET_COMPONENTS = {
+    "icon-theme": "icons",
+    "cursor-theme": "cursors",
+    "gtk-theme": "gtk",
+    "font": "fonts",
+}
+ASSET_TOOLS = {
+    "icon-theme": "icons",
+    "cursor-theme": "cursors",
+    "gtk-theme": "gtk",
+    "font": "fonts",
+}
 
 
 @dataclass

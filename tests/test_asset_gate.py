@@ -211,3 +211,43 @@ def test_a_name_that_is_not_an_alias_is_still_a_mismatch(tmp_path):
     fontfile = tmp_path / "DejaVuSans.ttf"
     fontfile.write_text("x", encoding="utf-8")
     assert not gate(run=run_with(f"DejaVu Sans|{fontfile}\n")).font("Inter").ok
+
+
+# -- GTK themes -----------------------------------------------------------
+def gtk_gate(home: Path) -> AssetGate:
+    return AssetGate(env={"HOME": str(home)}, home=home, which=lambda name: f"/usr/bin/{name}")
+
+
+def test_a_gtk_theme_needs_gtk3_css_inside_its_directory(tmp_path):
+    three = tmp_path / ".themes" / "Pawbird"
+    (three / "gtk-3.0").mkdir(parents=True)
+    (three / "gtk-3.0" / "gtk.css").write_text("/* theme */", encoding="utf-8")
+    two = tmp_path / ".themes" / "Pawbird-old"
+    (two / "gtk-2.0").mkdir(parents=True)
+
+    gate_here = gtk_gate(tmp_path)
+    found = gate_here.gtk_theme("Pawbird")
+    assert found.ok and found.source == "gtk-3.0/gtk.css"
+    # a theme with only gtk-2.0 in it changes nothing in a GTK3 application
+    assert gate_here.gtk_theme("Pawbird-old").missing
+    assert gate_here.gtk_theme("Nothing").missing
+
+
+def test_gtk_themes_are_searched_under_themes_not_icons(tmp_path):
+    (tmp_path / ".local" / "share" / "themes" / "Mine" / "gtk-3.0").mkdir(parents=True)
+    (tmp_path / ".local" / "share" / "themes" / "Mine" / "gtk-3.0" / "gtk.css").write_text("")
+    (tmp_path / ".local" / "share" / "icons" / "Mine" / "gtk-3.0").mkdir(parents=True)
+    (tmp_path / ".local" / "share" / "icons" / "Mine" / "gtk-3.0" / "gtk.css").write_text("")
+    gate_here = gtk_gate(tmp_path)
+    assert gate_here.gtk_theme("Mine").path.endswith("themes/Mine")
+    assert [str(root) for root in gate_here.gtk_roots()][:2] == [
+        str(tmp_path / ".themes"),
+        str(tmp_path / ".local" / "share" / "themes"),
+    ]
+
+
+def test_the_gtk_kind_is_one_the_gate_checks_by_name(tmp_path):
+    from i3paw.assets import gate as gate_module
+
+    assert gate_module.GTK in gate_module.KINDS
+    assert gtk_gate(tmp_path).check(gate_module.GTK, "Pawbird").kind == gate_module.GTK

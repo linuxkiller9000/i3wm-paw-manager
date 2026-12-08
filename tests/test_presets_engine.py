@@ -206,6 +206,19 @@ def test_a_missing_asset_is_skipped_or_refused_as_the_preset_says(tmp_path):
         build(strict, made, gate=Gate("Papirus-Dark is not installed"))
 
 
+def test_a_gtk_theme_belongs_to_the_gtk_component(tmp_path):
+    made = adapters(tmp_path)
+    made["gtk"] = FakeAdapter("gtk", "gtk", tmp_path / "settings.ini")
+    doc = preset(assets=[Asset("gtk-theme", "Pawbird")])
+    outcome = build(doc, made, gate=Gate())
+    # the fake adapter sets no themes, so the entry is reported, and reported as
+    # gtk's rather than as a tool nothing in this build can change
+    assert "gtk does not set a gtk-theme" in str(outcome.skipped[0])
+
+    left_out = build(doc, made, gate=Gate(), exclude=["gtk"])
+    assert "GTK applications is left out" in str(left_out.skipped[0])
+
+
 def test_a_wallpaper_with_no_adapter_is_reported(tmp_path):
     outcome = build(preset(wallpapers=[Wallpaper("generated")]), adapters(tmp_path))
     assert "nothing in this build changes wallpaper" in str(outcome.skipped[0])
