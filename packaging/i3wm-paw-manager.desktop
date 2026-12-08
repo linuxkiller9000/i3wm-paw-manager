@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=i3paw
+GenericName=i3 Configuration
+Comment=Change i3, picom, polybar and dunst settings in one window
+Exec=i3paw ui
+Terminal=false
+Categories=Settings;
+Keywords=i3;i3wm;picom;polybar;dunst;config;window manager;
