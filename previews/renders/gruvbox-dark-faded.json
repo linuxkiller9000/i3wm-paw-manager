@@ -26,7 +26,7 @@
     "system": "Linux"
   },
   "image": "gruvbox-dark-faded.png",
-  "image_sha256": "5d94466e1fbbfa0218275db520b984301b79fb659030dcea8d28b57ab6dea6a1",
+  "image_sha256": "c290da94859e16c59b89cf295f4b6a2c74b3a9f56163cab5cd5470a67059f79d",
   "image_size": [
     1920,
     1360
@@ -41,8 +41,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:44:26+02:00",
-  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
+  "rendered_at": "2026-12-08T14:59:16+02:00",
+  "renderer_source_sha256": "b4ca52b2f4a72bc0965b82038bfd93ddd7712db59d90f4a11873a00335f6d517",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -51,16 +51,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 47.234127999985276,
-    "dbus_ms": 40.35262499999703,
-    "dunst_ms": 6.243641999986949,
-    "i3_ms": 44.82185800000593,
-    "picom_ms": 44.02350699999147,
-    "polybar_ms": 47.25271800000996,
+    "capture_ms": 48.169768999969165,
+    "dbus_ms": 40.25707499999953,
+    "dunst_ms": 6.488633000117261,
+    "i3_ms": 46.425457999930586,
+    "picom_ms": 45.65732800006117,
+    "polybar_ms": 47.6530079999975,
     "strip_px": 280.0,
-    "total": 1937.8959250000207,
-    "windows_ms": 197.48195599999008,
-    "xvfb_ms": 46.607848000007834
+    "total": 4572.716018000165,
+    "windows_ms": 271.1376839999957,
+    "xvfb_ms": 46.7716579998978
   },
   "tools": {
     "Xvfb": "installed",

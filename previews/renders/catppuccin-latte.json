@@ -26,7 +26,7 @@
     "system": "Linux"
   },
   "image": "catppuccin-latte.png",
-  "image_sha256": "e158f0a0f8de530bec94fcb8b3fe80080db36cdc6cbfae352163304595838453",
+  "image_sha256": "217747f1c9c636383b58817d2af44407c1f5547bb5628431febe3421de9f26e2",
   "image_size": [
     1920,
     1360
@@ -41,8 +41,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:43:56+02:00",
-  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
+  "rendered_at": "2026-12-08T14:58:38+02:00",
+  "renderer_source_sha256": "b4ca52b2f4a72bc0965b82038bfd93ddd7712db59d90f4a11873a00335f6d517",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -51,16 +51,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 48.56153800000129,
-    "dbus_ms": 40.22054500001104,
-    "dunst_ms": 6.537352000009378,
-    "i3_ms": 46.864058000011255,
-    "picom_ms": 44.0594869999984,
-    "polybar_ms": 48.925308999997696,
+    "capture_ms": 47.39922900012061,
+    "dbus_ms": 40.2389650000714,
+    "dunst_ms": 7.28734200015424,
+    "i3_ms": 45.542117999957554,
+    "picom_ms": 45.56320799997593,
+    "polybar_ms": 46.49951799979135,
     "strip_px": 280.0,
-    "total": 2050.892898000001,
-    "windows_ms": 216.33875300000227,
-    "xvfb_ms": 45.644207000009374
+    "total": 4652.055378000114,
+    "windows_ms": 304.6213979998811,
+    "xvfb_ms": 48.95102900013626
   },
   "tools": {
     "Xvfb": "installed",

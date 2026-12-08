@@ -52,8 +52,18 @@ SCREEN = (1920, 1080)
 # The fixed settle point: everything is up and still for this long before the
 # capture, so a compositor has finished the fade it started when a window
 # mapped. It is a fixed number rather than a measurement because a measurement
-# would make two renders differ for a reason nobody can see.
-SETTLE_SECONDS = 0.8
+# would make two renders differ for a reason nobody can see. Three seconds is
+# what the slowest look here needs: a candidate that turns fading on paints its
+# windows through a fade of well over a second, and a capture taken inside that
+# fade shows a window frame with nothing drawn in it.
+SETTLE_SECONDS = 3.0
+
+# How long every window gets to answer an expose before the capture, after the
+# settle. Asking is not a change: a client draws the same thing again. It is a
+# second chance for a window whose first paint the compositor never
+# composited, and it is not a fix for that: a capture is still thrown away
+# when a window came out blank, see ``_painted``.
+REPAINT_SECONDS = 0.35
 
 # How long the whole desktop gets to come up. A render that takes longer than
 # this has a component that is not going to answer.
@@ -768,10 +778,19 @@ def render_candidate(
         else:
             lines.append(Line(WARN, "missing: rofi is not installed, so the picture has no launcher"))
 
-        # 9. settle, then capture. The window tree is written beside the logs:
-        # a picture that is missing something is much easier to read back with
-        # the list of windows that were actually on the screen.
+        # 9. settle, ask every window to draw itself again, then capture. The
+        # window tree is written beside the logs: a picture that is missing
+        # something is much easier to read back with the list of windows that
+        # were actually on the screen.
         time.sleep(settle)
+        # A client that paints once when it maps and never again stays blank in
+        # the picture if the compositor missed that first paint: picom
+        # composites on damage, and there is no second damage to composite. An
+        # expose to every window is that second chance, and it changes nothing
+        # in the picture, because the client draws the same thing again. It does
+        # not always take, so the capture below is checked rather than trusted.
+        if _repaint(child_env):
+            time.sleep(REPAINT_SECONDS)
         tree = _run(["xwininfo", "-root", "-tree"], env=child_env, timeout=10)
         write_text_atomic(sandbox.root / "windows.txt", tree.stdout or "")
         shot = sandbox.root / "capture.png"
@@ -938,7 +957,14 @@ def _picom_backend(sandbox: Sandbox) -> str:
 
 
 def _start_windows(det: Detection, sandbox: Sandbox, child_env, children, lines) -> float:
-    """The fixed set: two tiled terminals, a floating clock, a dialog, GTK."""
+    """The fixed set: two tiled terminals, a floating clock, a dialog, GTK.
+
+    One window at a time, each waited for before the next one starts. i3 tiles
+    in the order windows map, so starting both terminals at once left the two
+    halves of the picture in whichever order the two processes happened to win
+    the race, and two renders of the same look could differ for a reason nobody
+    could see in the picture.
+    """
     started = time.monotonic()
     terminal = det.terminal or "xterm"
     spawn_args = {
@@ -969,67 +995,63 @@ def _start_windows(det: Detection, sandbox: Sandbox, child_env, children, lines)
     if build is None:
         build = spawn_args["xterm"]
 
-    for title, text in (("editor", EDITOR_TEXT), ("shell", SHELL_TEXT)):
-        env = dict(child_env)
-        env["PREVIEW_TEXT"] = text
-        children.append(_spawn(f"{terminal}-{title}", build(title, text), env=env, log=sandbox.log_path(f"{terminal}-{title}")))
-
-    wanted = [("editor", terminal), ("shell", terminal)]
-    if det.has("xclock"):
-        children.append(
-            _spawn("xclock", [det.tool("xclock").path or "xclock", "-geometry", "200x200", "-bg", NEUTRAL_BACKGROUND, "-fg", NEUTRAL_FOREGROUND, "-hd", "#f38ba8"], env=child_env, log=sandbox.log_path("xclock"))
-        )
-        wanted.append(("xclock", "xclock"))
-    else:
-        lines.append(Line(WARN, "missing: xclock is not installed, so the picture has no floating window"))
-
-    if det.has("xmessage"):
-        children.append(
-            _spawn(
-                "xmessage",
-                [
-                    det.tool("xmessage").path or "xmessage",
-                    "-name",
-                    "preview-dialog",
-                    "-title",
-                    "Save changes?",
-                    "-buttons",
-                    "Cancel:1,Discard:2,Save:0",
-                    "-bg",
-                    NEUTRAL_BACKGROUND,
-                    "-fg",
-                    NEUTRAL_FOREGROUND,
-                    DIALOG_TEXT,
-                ],
-                env=child_env,
-                log=sandbox.log_path("xmessage"),
-            )
-        )
-        wanted.append(("xmessage", "xmessage"))
-    else:
-        lines.append(Line(WARN, "missing: xmessage is not installed, so the picture has no dialog"))
-
-    if det.has("gtk3-widget-factory"):
-        children.append(
-            _spawn(
-                "gtk3-widget-factory",
-                [det.tool("gtk3-widget-factory").path or "gtk3-widget-factory"],
-                env=child_env,
-                log=sandbox.log_path("gtk3-widget-factory"),
-            )
-        )
-        wanted.append(("gtk3", "gtk3-widget-factory"))
-
-    for needle, label in wanted:
+    def place(label: str, needle: str, argv: list[str], env: dict[str, str], smallest: int = 0) -> None:
         # gtk3-widget-factory maps a 10x10 helper window first and its real
         # window a moment later, so a wait for "a window with this class" is
         # satisfied by something nobody can see. The GTK window is waited for at
         # a size, because the size is the thing that makes it visible.
-        smallest = 300 if label == "gtk3-widget-factory" else 0
+        children.append(_spawn(label, argv, env=env, log=sandbox.log_path(label)))
         _wait(
             f"a window matching {needle}",
-            lambda needle=needle, smallest=smallest: _window_bigger_than(needle, smallest, child_env, det),
+            lambda: _window_bigger_than(needle, smallest, child_env, det),
             timeout=START_TIMEOUT,
+        )
+
+    for title, text in (("editor", EDITOR_TEXT), ("shell", SHELL_TEXT)):
+        env = dict(child_env)
+        env["PREVIEW_TEXT"] = text
+        place(f"{terminal}-{title}", title, build(title, text), env)
+
+    if det.has("xclock"):
+        place(
+            "xclock",
+            "xclock",
+            [det.tool("xclock").path or "xclock", "-geometry", "200x200", "-bg", NEUTRAL_BACKGROUND, "-fg", NEUTRAL_FOREGROUND, "-hd", "#f38ba8"],
+            child_env,
+        )
+    else:
+        lines.append(Line(WARN, "missing: xclock is not installed, so the picture has no floating window"))
+
+    if det.has("xmessage"):
+        place(
+            "xmessage",
+            "xmessage",
+            [
+                det.tool("xmessage").path or "xmessage",
+                "-name",
+                "preview-dialog",
+                "-title",
+                "Save changes?",
+                "-buttons",
+                "Cancel:1,Discard:2,Save:0",
+                "-bg",
+                NEUTRAL_BACKGROUND,
+                "-fg",
+                NEUTRAL_FOREGROUND,
+                DIALOG_TEXT,
+            ],
+            child_env,
+        )
+    else:
+        lines.append(Line(WARN, "missing: xmessage is not installed, so the picture has no dialog"))
+
+    if det.has("gtk3-widget-factory"):
+        place(
+            "gtk3-widget-factory",
+            "gtk3",
+            [det.tool("gtk3-widget-factory").path or "gtk3-widget-factory"],
+            child_env,
+            smallest=300,
         )
     return (time.monotonic() - started) * 1000.0
 
@@ -1047,6 +1069,18 @@ def _window_bigger_than(needle: str, smallest: int, env: dict[str, str], detecti
             if match and int(match.group(1)) >= smallest and int(match.group(2)) >= smallest:
                 return True
     return _managed_windows(env).get(needle.lower(), "") != "" and smallest <= 0
+
+
+def _repaint(env: dict[str, str]) -> bool:
+    """Ask every window on the screen to draw itself again.
+
+    Returns whether anything could be asked: xrefresh is the one tool here that
+    sends the expose, and a machine without it gets the picture as it stands.
+    """
+    try:
+        return _run(["xrefresh"], env=env, timeout=10).returncode == 0
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
 
 
 def _capture(dest: Path, env: dict[str, str], det: Detection) -> str:
