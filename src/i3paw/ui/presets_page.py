@@ -158,6 +158,9 @@ class PresetsPage(QWidget):
         self.status.setObjectName("pageBlurb")
         self.status.setWordWrap(True)
         side.addWidget(self.status)
+        # Without this the column spreads its widgets over the whole height and
+        # the description, the summary and the buttons float apart.
+        side.addStretch(1)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -220,10 +223,12 @@ class PresetsPage(QWidget):
         counts = []
         for plan in self.outcome.plans:
             if plan.changed:
-                counts.append(f"{len(plan.rows)} in {plan.adapter}")
+                counts.append(f"{len(plan.rows)} for {plan.adapter}")
         text = f"{look.preset.summary()}"
         if counts:
-            text += " - " + ", ".join(counts)
+            # Rows, not keys: a font slot and an asset are entries too, so the
+            # per-tool numbers do not add up to the key count above them.
+            text += " - entries: " + ", ".join(counts)
         if self.outcome.skipped:
             text += f". {len(self.outcome.skipped)} entr" + (
                 "y" if len(self.outcome.skipped) == 1 else "ies"
