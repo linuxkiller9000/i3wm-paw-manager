@@ -1,11 +1,13 @@
 # Maintainer: dark flare
-# The sum below is GitHub's archive of the v0.1.0 tag, taken from the tarball
-# makepkg downloaded on 2026-12-08. GitHub generates these archives on request
-# and does not promise they stay byte-identical, so a sum that stops matching is
-# not automatically a changed release: check the tarball against the tag, then
-# update the sum with `makepkg -g >> PKGBUILD`.
+# sha256sums is SKIP at the v0.2.0 tag on purpose: GitHub builds the archive
+# from the tag, so the tagged commit cannot carry its own tarball's sum. The real
+# sum for the v0.2.0 tarball is committed on main immediately after the tag, and
+# that is the one to build with. GitHub generates these archives on request and
+# does not promise they stay byte-identical, so a sum that stops matching is not
+# automatically a changed release: check the tarball against the tag, then update
+# the sum with `makepkg -g >> PKGBUILD`.
 pkgname=i3wm-paw-manager
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="A setting manager for i3wm, picom, polybar and dunst"
 arch=('any')
@@ -21,7 +23,7 @@ optdepends=(
   'xorg-server-xvfb: headless X server for the checks the tests run'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('f39e58dfd1e09269ea4729753fbb06569f8e29104c79f1b1481d415266e1cb71')
+sha256sums=('SKIP')
 
 build() {
   cd "$pkgname-$pkgver"
