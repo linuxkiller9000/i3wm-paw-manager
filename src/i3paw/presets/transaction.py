@@ -279,7 +279,20 @@ def apply(
         try:
             adapter.reload()
         except Exception as exc:
-            if "is not installed" in str(exc):
+            # A helper that cannot do the reload is not a reason to undo a
+            # correct write: dunst 1.5's dunstctl has no "reload" command at all,
+            # and the file it just wrote is still right.
+            said = str(exc)
+            cannot = (
+                "is not installed" in said
+                # dunst 1.5's dunstctl has no "reload" command at all.
+                or "unrecognized command" in said
+                or "unknown command" in said
+                # polybar-msg with no bar of its own listening: there is no
+                # running instance to tell, which is not a failed write.
+                or "No active ipc channels" in said
+            )
+            if cannot:
                 # The file is written and correct; only the running instance was
                 # never told, because its reload helper is not on this machine.
                 # That is a note on the step, not a reason to undo the change.
