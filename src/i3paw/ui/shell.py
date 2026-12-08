@@ -8,6 +8,7 @@ history, and rolls every file back if one of them fails.
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -127,7 +128,7 @@ class ReviewDialog(QDialog):
 
 class MainWindow(QMainWindow):
     def __init__(self, session, guard=None, picom=None, polybar=None, dunst=None,
-                 terminal=None, rofi=None) -> None:
+                 terminal=None, rofi=None, absent=None) -> None:
         super().__init__()
         self.session = session
         self.guard = guard
@@ -136,6 +137,10 @@ class MainWindow(QMainWindow):
         self.dunst = dunst
         self.terminal = terminal
         self.rofi = rofi
+        # Tools whose config discovery did not find. Their pages are still in the
+        # sidebar, opening on an explanation and a way to a file: a page that
+        # disappears reads as "the app does not do that".
+        self.absent: dict[str, object] = dict(absent or {})
         self.setWindowTitle("i3paw")
         self.resize(1180, 760)
         if STYLE is not None:
@@ -257,6 +262,16 @@ class MainWindow(QMainWindow):
                 self.polybar_module_page,
                 self.polybar_includes_page,
             ]
+        elif "polybar" in self.absent:
+            self._add_page(
+                "Polybar",
+                self._missing_page(
+                    "polybar",
+                    "Polybar",
+                    "This page would edit the bar's keys, its modules and the files it includes.",
+                    covers="Polybar modules and Polybar includes",
+                ),
+            )
         if self.dunst is not None:
             from .dunst_page import DunstPage
             from .dunst_rules_page import DunstRulesPage
@@ -266,6 +281,16 @@ class MainWindow(QMainWindow):
             self.dunst_rules_page = DunstRulesPage(self.dunst)
             self._add_page("Notification rules", self.dunst_rules_page)
             self.dunst_pages = [self.dunst_page, self.dunst_rules_page]
+        elif "dunst" in self.absent:
+            self._add_page(
+                "Notifications",
+                self._missing_page(
+                    "dunst",
+                    "Notifications",
+                    "This page would edit dunst's global settings and its notification rules.",
+                    covers="Notification rules",
+                ),
+            )
         if self.terminal is not None:
             from .terminal_page import TerminalPage
 
@@ -279,6 +304,15 @@ class MainWindow(QMainWindow):
             self.rofi_page = RofiPage(self.rofi)
             self._add_page("Launcher", self.rofi_page)
             self.rofi_pages = [self.rofi_page]
+        elif "rofi" in self.absent:
+            self._add_page(
+                "Launcher",
+                self._missing_page(
+                    "rofi",
+                    "Launcher",
+                    "This page would edit the launcher's colours, dimensions and font.",
+                ),
+            )
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -299,6 +333,17 @@ class MainWindow(QMainWindow):
                 self.rules_page,
                 self.animations_page,
             ]
+        elif "picom" in self.absent:
+            self._add_page(
+                "picom",
+                self._missing_page(
+                    "picom",
+                    "picom",
+                    "This page would edit picom's options, window-type rules, the rules "
+                    "list and the animation presets.",
+                    covers="Window types, Rules and Animations",
+                ),
+            )
         self.colours_page = ColoursPage(self.session)
         self._add_page("Colours", self.colours_page)
         self.variables_page = VariablesPage(self.session)
@@ -350,6 +395,52 @@ class MainWindow(QMainWindow):
             text += f"  (+{extra} more file{'s' if extra != 1 else ''})"
         self.path_label.setText(text)
         self.path_label.setToolTip("\n".join(str(path) for path in paths))
+
+    def _missing_page(self, tool: str, label: str, purpose: str, covers: str = ""):
+        """The page a tool gets when discovery found no config for it."""
+        from .missing import MissingPage, state_sentence
+
+        discovery = self.absent[tool]
+        page = MissingPage(
+            tool=tool,
+            title=label,
+            state=state_sentence(tool, shutil.which(tool) is not None),
+            purpose=purpose,
+            covers=covers,
+            looked_in=[str(path) for path in getattr(discovery, "candidates", [])],
+        )
+        page.picked.connect(lambda path, tool=tool: self._pick_path(tool, path))
+        return page
+
+    def _pick_path(self, tool: str, path: str) -> None:
+        """Take the path the user picked, remember it, and build the real page."""
+        from ..config import paths as config_paths
+
+        from .app import build_dunst, build_picom, build_polybar, build_rofi
+
+        builders = {
+            "picom": build_picom,
+            "polybar": build_polybar,
+            "dunst": build_dunst,
+            "rofi": build_rofi,
+        }
+        try:
+            config_paths.save_override(tool, path)
+            session = builders[tool]()
+        except Exception as error:  # noqa: BLE001 - shown to the user
+            QMessageBox.warning(self, "That file could not be read", str(error))
+            return
+        if session is None:
+            QMessageBox.warning(
+                self,
+                "That file could not be read",
+                f"i3paw could not read {path} as a {tool} config, so nothing was changed.",
+            )
+            return
+        setattr(self, tool, session)
+        self.absent.pop(tool, None)
+        self.reload()
+        self.staged_label.setText(f"using {path}")
 
     def _add_page(self, title: str, page) -> None:
         self.stack.addWidget(page)
@@ -451,14 +542,19 @@ class MainWindow(QMainWindow):
                 "the notification changes are reloaded and checked on their own. "
                 "Apply them first, then the rest."
             )
-        paths = {edit.path for edit in picom_edits} & {
-            edit.path for edit in line_edits + binding_edits
-        }
-        if paths:
-            names = ", ".join(sorted(path.name for path in paths))
+        terminal_edits = self._plan_terminal()
+        rofi_edits = self._plan_rofi()
+        others = (
+            line_edits + binding_edits + polybar_edits + dunst_edits + terminal_edits + rofi_edits
+        )
+        if picom_edits and others:
+            # picom's check starts the compositor against the candidate, and its
+            # file is not an i3 config: in a mixed set the whole thing goes to a
+            # session that cannot check or undo the picom file
+            names = ", ".join(sorted({edit.path.name for edit in picom_edits}))
             raise ValueError(
-                f"changes from more than one page touch {names}. "
-                "Apply the picom changes on their own."
+                f"the picom changes are checked on their own: {names} would go with "
+                "another tool's edits. Apply the picom changes first, then the rest."
             )
         return (
             line_edits
@@ -466,8 +562,8 @@ class MainWindow(QMainWindow):
             + picom_edits
             + polybar_edits
             + dunst_edits
-            + self._plan_terminal()
-            + self._plan_rofi()
+            + terminal_edits
+            + rofi_edits
             + plan_extras(
                 self, line_edits + binding_edits + picom_edits + polybar_edits + dunst_edits
             )
@@ -592,6 +688,10 @@ class MainWindow(QMainWindow):
         polybar's apply restarts the bar and puts the file back when no bar
         comes up, so its edits cannot go through the i3 session.
         """
+        if self.picom is not None and edits:
+            files = {str(path) for path in self.picom.paths}
+            if {str(edit.path) for edit in edits} <= files:
+                return self.picom
         if self.polybar is not None and edits:
             files = {str(path) for path in self.polybar.paths}
             if {str(edit.path) for edit in edits} <= files:

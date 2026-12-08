@@ -30,6 +30,10 @@ from pathlib import Path
 from .. import parsers
 
 TOOLS = ("i3", "picom", "polybar", "dunst")
+# Tools that can also be pointed at a path by hand. rofi is here but not in
+# TOOLS: its search order lives in tools/rofi.py, and a picked path has to be
+# remembered and read back like any other.
+OVERRIDE_TOOLS = (*TOOLS, "rofi")
 
 
 def _env(env: dict[str, str] | None) -> dict[str, str]:
@@ -102,6 +106,37 @@ def settings_path(env: dict[str, str] | None = None, home: str | None = None) ->
     return xdg_data_home(env, home) / "i3paw" / "settings.json"
 
 
+def save_override(
+    tool: str, path: str | Path, *, env: dict[str, str] | None = None, home: str | None = None
+) -> Path:
+    """Remember a config path the user picked in the app.
+
+    Discovery reads these back, so a config in a non-standard place is
+    recoverable from inside the app instead of by editing files by hand.
+    """
+    if tool not in OVERRIDE_TOOLS:
+        raise ValueError(f"unknown tool {tool!r}")
+    from .atomic import write_text_atomic
+
+    target = settings_path(env, home)
+    data: dict = {}
+    if target.is_file():
+        try:
+            loaded = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            loaded = {}
+        if isinstance(loaded, dict):
+            data = loaded
+    known = data.get("paths")
+    if not isinstance(known, dict):
+        known = {}
+    known[tool] = str(Path(path).expanduser())
+    data["paths"] = known
+    target.parent.mkdir(parents=True, exist_ok=True)
+    write_text_atomic(target, json.dumps(data, indent=2, sort_keys=True) + "\n")
+    return target
+
+
 def load_overrides(env: dict[str, str] | None = None, home: str | None = None) -> dict[str, str]:
     """Explicit paths the user picked in the app, if any."""
     path = settings_path(env, home)
@@ -114,7 +149,7 @@ def load_overrides(env: dict[str, str] | None = None, home: str | None = None) -
     paths = data.get("paths") if isinstance(data, dict) else None
     if not isinstance(paths, dict):
         return {}
-    return {k: str(v) for k, v in paths.items() if k in TOOLS and v}
+    return {k: str(v) for k, v in paths.items() if k in OVERRIDE_TOOLS and v}
 
 
 @dataclass

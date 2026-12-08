@@ -232,6 +232,43 @@ def test_apply_refuses_and_leaves_the_file_alone_when_picom_says_no(tmp_path):
 # -- the check picom itself performs --------------------------------------
 
 
+def test_a_running_compositor_does_not_reject_a_config_picom_likes(tmp_path, monkeypatch):
+    """picom refuses to start next to a running one; that is not the config's fault.
+
+    On a machine that runs picom, the probe always meets the user's own
+    compositor, so treating that refusal as a rejection greys out Apply for every
+    picom edit on exactly the machines that use picom.
+    """
+    fake = tmp_path / "picom"
+    fake.write_text(
+        '#!/bin/sh\n'
+        'echo "[ 12/08/26 16:28:41.573 session_init FATAL ERROR ] '
+        'Another composite manager is already running" >&2\n'
+        "exit 1\n"
+    )
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", "/nonexistent")
+    monkeypatch.setenv("DISPLAY", ":0")
+    ok, checked_by, message = check_picom('backend = "xrender";\n', str(fake), timeout=5)
+    assert ok, message
+    assert checked_by == "picom"
+    assert "another compositor owns it" in message
+
+
+def test_the_probe_runs_on_a_private_x_server_even_with_a_display(tmp_path, monkeypatch):
+    """A second compositor on the user's screen is visible; the file is what is checked."""
+    log = tmp_path / "args.txt"
+    fake = tmp_path / "xvfb-run"
+    fake.write_text(f'#!/bin/sh\nprintf "%s " "$@" > {log}\nexit 0\n')
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:" + os.environ.get("PATH", ""))
+    monkeypatch.setenv("DISPLAY", ":0")
+    ok, checked_by, _message = check_picom('backend = "xrender";\n', "/usr/bin/true", timeout=5)
+    assert ok
+    assert checked_by == "picom on a private X server"
+    assert "--config" in log.read_text()
+
+
 @pytest.mark.skipif(not PICOM_BIN, reason="set I3PAW_PICOM_BIN to run picom itself")
 def test_picom_accepts_a_config_it_likes():
     text = 'backend = "xrender";\nshadow = true;\nrules = (\n\t{ match = "focused"; opacity = 0.9; },\n);\n'

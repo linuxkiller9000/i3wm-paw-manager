@@ -12,6 +12,7 @@ from i3paw.config.paths import Discovery
 from i3paw.schema import picom as schema
 from i3paw.tools.i3 import I3Session
 from i3paw.tools.picom import PicomSession
+from i3paw.tools.polybar import PolybarSession
 from i3paw.ui.animations_page import AnimationsPage
 from i3paw.ui.picom_page import PicomPage
 from i3paw.ui.rules_page import RulesPage
@@ -161,3 +162,51 @@ def test_a_bool_written_as_false_is_not_a_staged_change(window):
     """The fixture writes shadow = false; the cell shows no. That is not an edit."""
     assert window.wintypes_page.cells_changed() == {}
     assert window.staged() == {}
+
+
+def test_a_picom_edit_is_checked_by_picom_and_not_by_the_i3_session(window):
+    """The greyed Apply he hit: a picom edit used to belong to the i3 session.
+
+    With no picom branch in the owner lookup, the whole set fell through to the
+    i3 session, which ran `i3 -C` on a picom config, got a parse error, and left
+    the review dialog's Apply disabled with a verdict that had nothing to do with
+    picom. The owner is the picom session or the button is a lie.
+    """
+    row = next(r for r in window.picom_page.rows if r.setting.name == "shadow-opacity")
+    row.control.setValue(0.6)
+    edits = window.plan()
+    assert len(edits) == 1
+    owner = window._owner(edits)
+    assert owner is window.picom, (
+        "a picom edit handed to the i3 session is checked with i3 -C, which rejects "
+        "a picom config and disables Apply"
+    )
+    verdicts = [owner.validate_edit(edit) for edit in edits]
+    assert all(v.ok for v in verdicts)
+    assert verdicts[0].checked_by == "schema"
+
+
+def test_a_picom_edit_and_a_polybar_edit_are_refused_together(qapp, tmp_path):
+    """Two tools with two different checks cannot share one review."""
+    session = i3_session(tmp_path)
+    picom = picom_session(tmp_path)
+    folder = tmp_path / "polybar"
+    folder.mkdir(exist_ok=True)
+    shutil.copy(FIXTURES / "polybar" / "config.ini", folder / "config.ini")
+    polybar = PolybarSession(
+        Discovery(tool="polybar", primary=folder / "config.ini", exists=True,
+                  files=[folder / "config.ini"]),
+        Guard(data_root=tmp_path / "data", git=True),
+        restart=lambda: None,
+        running=lambda: True,
+    )
+    win = MainWindow(session, session.guard, picom=picom, polybar=polybar)
+    try:
+        next(r for r in win.picom_page.rows if r.setting.name == "shadow-opacity").control.setValue(0.6)
+        win.polybar_bar_page.rows["height"].control.setText("31")
+        assert win.staged() == {"picom": 1, "Polybar": 1}
+        with pytest.raises(ValueError, match="picom changes are checked on their own"):
+            win.plan()
+    finally:
+        win.close()
+        win.deleteLater()

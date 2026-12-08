@@ -577,22 +577,47 @@ def check_picom(
     handle.write(text)
     handle.close()
     probe = Path(handle.name)
+    # The probe runs on a private X server when one is available, so a second
+    # compositor never appears on the user's screen. That matters for the check
+    # as much as for the eye: picom refuses to start next to a running
+    # compositor ("Another composite manager is already running"), which would
+    # reject a config that is perfectly good and grey out Apply for every picom
+    # edit on the machine of anyone who runs picom at all.
+    private = shutil.which("xvfb-run")
     command = [binary, "--config", str(probe)]
     runner = "picom"
-    if not os.environ.get("DISPLAY"):
-        xvfb = shutil.which("xvfb-run")
-        if xvfb:
-            command = [xvfb, "-a"] + command
-            runner = "picom on a private X server"
-        else:
-            probe.unlink(missing_ok=True)
-            return (
-                True,
-                "schema",
-                "no X display and no xvfb-run, so picom could not be started; only the file was parsed",
-            )
-    # A probe that starts picom must never leave one running: the whole
-    # process group is killed, including the X server xvfb-run started.
+    if private:
+        command = [private, "-a"] + command
+        runner = "picom on a private X server"
+    elif not os.environ.get("DISPLAY"):
+        probe.unlink(missing_ok=True)
+        return (
+            True,
+            "schema",
+            "no X display and no xvfb-run, so picom could not be started; only the file was parsed",
+        )
+    ok, checked_by, message = _run_probe(command, runner, timeout)
+    if not ok and private and os.environ.get("DISPLAY") and _wants_the_gpu(message):
+        # A GLX or EGL backend cannot start on a software server. The display the
+        # config will really run on is the only honest place to ask.
+        ok, checked_by, message = _run_probe([binary, "--config", str(probe)], "picom", timeout)
+    probe.unlink(missing_ok=True)
+    if ok and not strict and message == "picom accepted the config":
+        message = "picom accepted the config and started"
+    return (ok, checked_by, message)
+
+
+GPU_WORDS = ("glx", "egl", "opengl", "libgl", "dri", "gpu", "context")
+
+
+def _wants_the_gpu(message: str) -> bool:
+    """Did the probe fail for want of a GPU rather than for the config's sake?"""
+    lowered = message.lower()
+    return any(word in lowered for word in GPU_WORDS)
+
+
+def _run_probe(command: list[str], runner: str, timeout: int) -> tuple[bool, str, str]:
+    """Start picom against the probe, read what it says, and never leave it running."""
     proc = subprocess.Popen(
         command,
         stdout=subprocess.PIPE,
@@ -606,25 +631,27 @@ def check_picom(
         code = proc.returncode
     except subprocess.TimeoutExpired:
         _kill_group(proc)
-        probe.unlink(missing_ok=True)
         return (True, runner, f"picom started and kept running for {timeout}s")
     finally:
-        probe.unlink(missing_ok=True)
         if proc.poll() is None:
             _kill_group(proc)
 
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     fatal = [line.split("] ", 1)[-1] for line in lines if "FATAL ERROR" in line or "ERROR ]" in line]
     if code != 0 and fatal:
+        if "another composite manager is already running" in output.lower():
+            return (
+                True,
+                runner,
+                "picom accepted the config and claimed the screen; another compositor owns it",
+            )
         return (False, runner, fatal[0])
     if code != 0:
         detail = lines[-1] if lines else f"picom exited {code}"
         if "display" in detail.lower() and "x server" not in runner:
             return (True, "schema", f"picom could not reach a display: {detail}")
         return (False, runner, detail)
-    if strict:
-        return (True, runner, "picom accepted the config")
-    return (True, runner, "picom accepted the config and started")
+    return (True, runner, "picom accepted the config")
 
 
 def _kill_group(proc: subprocess.Popen) -> None:

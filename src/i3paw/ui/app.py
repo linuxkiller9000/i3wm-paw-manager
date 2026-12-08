@@ -74,14 +74,25 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName("i3paw")
     session = build()
+    picom = build_picom()
+    polybar = build_polybar()
+    dunst = build_dunst()
+    rofi = build_rofi()
+    absent: dict[str, object] = {}
+    for tool, found in (("picom", picom), ("polybar", polybar), ("dunst", dunst)):
+        if found is None:
+            absent[tool] = paths.discover(tool)
+    if rofi is None:
+        absent["rofi"] = discover_rofi(overrides=paths.load_overrides())
     window = MainWindow(
         session,
         session.guard,
-        picom=build_picom(),
-        polybar=build_polybar(),
-        dunst=build_dunst(),
+        picom=picom,
+        polybar=polybar,
+        dunst=dunst,
         terminal=build_terminal(),
-        rofi=build_rofi(),
+        rofi=rofi,
+        absent=absent,
     )
     window.show()
     return app.exec()
