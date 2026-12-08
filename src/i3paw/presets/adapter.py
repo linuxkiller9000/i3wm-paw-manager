@@ -150,7 +150,8 @@ class Row:
     The coverage table in the diff is made of these, because it is the adapter
     that knows both values. ``current`` is None when the key is not in the file
     at all, which is a different sentence from "it reads this and will read
-    that".
+    that". ``section`` is where the key was addressed, when the tool has
+    sections, so the adapter can read the same place back after writing.
     """
 
     component: str
@@ -158,6 +159,7 @@ class Row:
     current: str | None
     new: str
     note: str = ""
+    section: str | None = None
 
 
 @dataclass

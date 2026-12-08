@@ -155,7 +155,7 @@ def build(
         change = adapter.font_change(resolved)
         if change is None:
             outcome.skipped.append(
-                Skip(font, f"{tool} has no {font.target} font slot", component)
+                Skip(font, f"{tool} has no {font.target} font line it can set here", component)
             )
             continue
         collect(tool, change)
