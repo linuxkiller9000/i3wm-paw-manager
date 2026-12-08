@@ -4,13 +4,15 @@ Each module exposes ``parse(text)`` returning a document whose ``render()``
 reproduces the input byte for byte.
 """
 
-from . import dunst, i3, picom, polybar  # noqa: F401
+from . import dunst, i3, picom, polybar, toml, xresources  # noqa: F401
 
 PARSERS = {
     "i3": i3.parse,
     "picom": picom.parse,
     "polybar": polybar.parse,
     "dunst": dunst.parse,
+    "alacritty": toml.parse,
+    "xresources": xresources.parse,
 }
 
 
