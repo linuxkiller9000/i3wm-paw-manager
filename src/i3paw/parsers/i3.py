@@ -184,32 +184,70 @@ def insert_directive(doc: "I3Document", name: str, args: str) -> "I3Document":
     return I3Document(doc.text, nodes)
 
 
-def insert_in_block(doc: "I3Document", block: str, name: str, args: str) -> "I3Document":
-    """Add a directive inside an existing block, just before its closing brace."""
-    nodes = list(doc.nodes)
-    start = None
+def _block_span(nodes: list[object], path: tuple[str, ...]) -> tuple[int, int | None] | None:
+    """The opening and closing index of the block at ``path``, or None."""
     for index, node in enumerate(nodes):
-        if isinstance(node, Directive) and node.kind == "block_open" and node.name == block:
-            start = index
-            break
-    if start is None:
-        raise KeyError(f"no {block} block in this file")
+        if (
+            isinstance(node, Directive)
+            and node.kind == "block_open"
+            and node.name == path[-1]
+            and node.block == path[:-1]
+        ):
+            depth = 0
+            for close in range(index, len(nodes)):
+                inner = nodes[close]
+                if isinstance(inner, Directive) and inner.kind == "block_open":
+                    depth += 1
+                elif isinstance(inner, RawLine) and inner.text.strip() == "}":
+                    depth -= 1
+                    if depth == 0:
+                        return index, close
+            return index, None
+    return None
 
-    depth = 0
-    for index in range(start, len(nodes)):
-        node = nodes[index]
-        if isinstance(node, Directive) and node.kind == "block_open":
-            depth += 1
+
+def insert_in_block(doc: "I3Document", block, name: str, args: str) -> "I3Document":
+    """Add a directive inside a block, creating the block when the file has none.
+
+    ``block`` is one name, or a path of names for a section inside a block: a bar
+    colour lives in ``bar { colors { ... } }``, so a config whose bar has no
+    colours section gets one instead of being told it cannot hold the colour.
+    A block the file does not have at all is created at the end of the file, so a
+    config with no ``bar { }`` can still be given a bar from the page. Everything
+    that appears this way is a new line in the diff, and nothing that already
+    exists is moved or rewritten.
+    """
+    path = (block,) if isinstance(block, str) else tuple(block)
+    nodes: list[object] = list(doc.nodes)
+    for level in range(1, len(path) + 1):
+        part = path[:level]
+        if _block_span(nodes, part) is not None:
             continue
-        if isinstance(node, RawLine) and node.text.strip() == "}":
-            depth -= 1
-            if depth == 0:
-                nodes.insert(
-                    index,
-                    Directive("    ", name, " " if args else "", args, "", "\n", (), "directive"),
-                )
-                return I3Document(doc.text, nodes)
-    raise KeyError(f"the {block} block is never closed")
+        indent = "    " * (level - 1)
+        opener = Directive(indent, part[-1], " ", "{", "", "\n", part[:-1], "block_open")
+        closer = RawLine(f"{indent}}}", "\n")
+        parent = _block_span(nodes, part[:-1]) if level > 1 else None
+        if parent is not None:
+            if parent[1] is None:
+                raise KeyError(f"the {' '.join(part[:-1])} block is never closed")
+            nodes[parent[1]:parent[1]] = [opener, closer]
+            continue
+        if nodes:
+            last = nodes[-1]
+            if not getattr(last, "eol", "\n"):
+                nodes[-1] = replace(last, eol="\n")
+            tail = nodes[-1]
+            if not (isinstance(tail, RawLine) and not tail.text.strip()):
+                nodes.append(RawLine("", "\n"))
+        nodes.extend([opener, closer])
+    span = _block_span(nodes, path)
+    if span is None or span[1] is None:
+        raise KeyError(f"the {' '.join(path)} block is never closed")
+    nodes.insert(
+        span[1],
+        Directive("    " * len(path), name, " " if args else "", args, "", "\n", path, "directive"),
+    )
+    return I3Document(doc.text, nodes)
 
 
 def delete_node(doc: "I3Document", node: object) -> "I3Document":

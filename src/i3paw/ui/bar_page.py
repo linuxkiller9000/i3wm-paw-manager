@@ -39,7 +39,6 @@ class _ColourRow(QFrame):
         self._initial = " ".join(parts)
         for index, field in enumerate(self.fields):
             button = ColourButton(parts[index] if index < len(parts) else "")
-            button.setEnabled(self.present)
             button.setToolTip(f"{self.setting.name} {field}")
             button.changed.connect(lambda *_a: self.edited.emit())
             self.buttons[field] = button
@@ -75,7 +74,9 @@ class BarPage(QWidget):
         box.addWidget(title)
         blurb = QLabel(
             "The bar block: what draws it, what fills it, where it sits, and its colours. "
-            "Keys your config does not have yet are added inside the bar block."
+            "Keys your config does not have yet are added inside the bar block, and a "
+            "config with no bar block at all gets one, with a colours section if you set "
+            "a colour."
         )
         blurb.setObjectName("pageBlurb")
         blurb.setWordWrap(True)
@@ -118,8 +119,6 @@ class BarPage(QWidget):
 
             name_label = QLabel(label)
             name_label.setMinimumWidth(160)
-            if current is None:
-                name_label.setEnabled(False)
             grid.addWidget(name_label, row, 0)
             column = 1
             for field, button in colour_row.buttons.items():
@@ -130,8 +129,7 @@ class BarPage(QWidget):
                 grid.addWidget(button, row, column)
                 column += 1
             if current is None:
-                note = QLabel("not in your config")
-                note.setEnabled(False)
+                note = QLabel("not in your config yet: setting it adds the line")
                 grid.addWidget(note, row, column)
         grid.setColumnStretch(7, 1)
         return holder
@@ -149,11 +147,12 @@ class BarPage(QWidget):
     def colours(self) -> list[tuple[Setting, str]]:
         out: list[tuple[Setting, str]] = []
         for row in self.colour_rows:
-            if not row.present:
-                continue
             value = " ".join(row.value().split())
-            if value != row._initial:
-                out.append((row.setting, value))
+            # An empty row is not a change; a row the file does not have yet is,
+            # as soon as it has a value, because the plan adds the line.
+            if not value or value == row._initial:
+                continue
+            out.append((row.setting, value))
         return out
 
     def mark_clean(self) -> None:

@@ -6,8 +6,10 @@ one edit. The client classes all share the same five fields, so they get a
 table with one header; the bar states do not, so each of those rows names its
 own fields.
 
-A bar colour that is not in the file is shown greyed out and cannot be edited:
-adding the line would put it outside the bar block, where i3 ignores it.
+A colour the file does not have can still be set: the line is added inside the
+section it belongs to, and the section is created when it is missing. Adding a
+bar colour outside a bar block would be ignored by i3, which is why the plan
+creates the block rather than appending the line at the end.
 """
 
 from __future__ import annotations
@@ -49,8 +51,6 @@ class _ColourLine(QFrame):
         """
         label = QLabel(self.setting.label)
         label.setMinimumWidth(160)
-        if not self.present:
-            label.setEnabled(False)
         layout.addWidget(label, row, column)
 
         for index, button in enumerate(self.buttons.values()):
@@ -61,7 +61,6 @@ class _ColourLine(QFrame):
         self._initial = " ".join(parts)
         for index, field in enumerate(self.fields):
             button = ColourButton(parts[index] if index < len(parts) else "")
-            button.setEnabled(self.present)
             button.setToolTip(f"{self.setting.name} {field}")
             button.changed.connect(lambda *_a: self.edited.emit())
             self.buttons[field] = button
@@ -165,8 +164,7 @@ class ColoursPage(QWidget):
                 grid.addWidget(button, row, column)
                 column += 1
             if not line.present:
-                note = QLabel("not in your config")
-                note.setEnabled(False)
+                note = QLabel("not in your config yet: setting it adds the line")
                 grid.addWidget(note, row, column)
         grid.setColumnStretch(7, 1)
         return holder
@@ -175,8 +173,6 @@ class ColoursPage(QWidget):
     def _class_label(line: _ColourLine) -> QLabel:
         label = QLabel(line.setting.label)
         label.setMinimumWidth(160)
-        if not line.present:
-            label.setEnabled(False)
         return label
 
     @staticmethod
@@ -194,9 +190,10 @@ class ColoursPage(QWidget):
     def colours(self) -> list[tuple[Setting, str]]:
         out: list[tuple[Setting, str]] = []
         for line in self.lines:
-            if not line.present:
-                continue
             value = " ".join(line.value().split())
-            if value != line._initial:
-                out.append((line.setting, value))
+            # An empty line is not a change; a colour the file does not have yet
+            # is, as soon as it has a value, because the plan adds the line.
+            if not value or value == line._initial:
+                continue
+            out.append((line.setting, value))
         return out

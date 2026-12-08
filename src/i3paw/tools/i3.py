@@ -550,8 +550,11 @@ class I3Session:
                     raise ValueError("no config file to write to")
                 if setting.block:
                     # A bar key has to land inside the bar block, not at the top.
+                    # insert_in_block creates the block, and a colours section
+                    # inside it, when the file has neither: a config with no bar
+                    # at all is the normal case for someone running polybar.
                     after[path] = parsers.i3.insert_in_block(
-                        after[path], setting.block[-1], setting.name, text
+                        after[path], setting.block, setting.name, text
                     )
                 else:
                     after[path] = parsers.i3.insert_directive(after[path], setting.name, text)
@@ -567,7 +570,9 @@ class I3Session:
                 raise KeyError(f"unknown setting {key}")
             write(setting, value, insert=True)
         for setting, value in colours or []:
-            write(setting, value, insert=False)
+            # A colour the file does not have is added, inside the section it
+            # belongs to; the section is created when it is missing.
+            write(setting, value, insert=True)
         for setting, value in settings or []:
             # Settings handed over already resolved, for callers that address a
             # key the schema cannot look up by name alone (the bar's own font).
