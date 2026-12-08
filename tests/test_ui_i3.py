@@ -96,7 +96,9 @@ def test_the_review_dialog_shows_the_diff_and_the_verdict(qapp, window):
     body = dialog.layout().itemAt(1).widget()
     shown = body.toPlainText()
     assert "gaps inner 20" in shown
-    assert "i3 -C" in shown
+    # What the check is called depends on whether i3 is installed here, so the
+    # test asks the verdict rather than hard-coding "i3 -C".
+    assert verdicts and verdicts[0].checked_by in shown
     assert dialog.apply_button.isEnabled() == all(v.ok for v in verdicts)
 
 

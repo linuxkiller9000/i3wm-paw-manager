@@ -19,8 +19,11 @@ and the ones a detection check is worth writing for.
 
 ## Terminals
 
-foot and alacritty first, because those are the two in daily use. Other terminals
-are recognised, but nothing is prioritised over these two.
+alacritty first: it is the one in daily use and the one this app writes, and it is
+the only terminal with a page. foot is recorded and not built for, because foot is
+a Wayland terminal and this desktop is i3 on X11, so there is nothing here for it
+to run on; it stays in the detection list and nothing more is written for it.
+Other terminals are recognised and reported, not written.
 
 ## GTK
 
