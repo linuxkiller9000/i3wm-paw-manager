@@ -1,0 +1,39 @@
+/* i3paw fixture: the awkward cases in one file, on purpose.
+   Nested block comments, a // inside a string, a property set twice, a section
+   named twice, a declaration with no semicolon, a @media block, a @import, and
+   no final newline after the last brace. */
+
+/* an outer comment /* with a nested one inside */ and back out */
+
+window {
+    // a url keeps its slashes: the string is lexed as one token
+    background-image: url("http://example.invalid/a//b.png");
+    width: 40%;
+    width: 45%; /* set twice: rofi keeps the last one */
+    padding: 4px 8px 4px 8px;
+    font: "DejaVu Sans 10";
+    border: 0;
+}
+
+window {
+    /* a second section with the same name merges into the first */
+    border: 1px;
+}
+
+element, #mainbox.listview {
+    text-color: #ebdbb2;
+    cursor: pointer;
+}
+
+@media ( min-width: 1200px ) {
+    window {
+        width: 720px;
+    }
+}
+
+@import "themes/gruvbox-dark-faded.rasi"
+
+element-text {
+    highlight: bold italic #d79921;
+    vertical-align: 0.5
+}

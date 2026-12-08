@@ -1,0 +1,104 @@
+/* i3paw fixture: a config.rasi shaped the way rofi's own template is.
+   `rofi -dump-config > config.rasi` writes the configuration block, and the
+   theme is pulled in with @theme. Everything above @theme that is not a
+   configuration block would be thrown away by rofi's parser. */
+
+configuration {
+    modi: "drun,run,window";
+    font: "Inter 10";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    // the keybindings here are behaviour, not look, and this app leaves them alone
+    kb-row-up: "Up,Control+k";
+}
+
+@theme "gruvbox-dark-faded"
+
+/* What this file sets after the theme wins over the theme's own values. */
+window {
+    width: 640px;
+    border: 2px;
+    border-radius: 8px;
+    background-color: #282828f2;
+    border-color: #3c3836;
+    padding: 12px;
+    location: center;
+    anchor: center;
+    transparency: "real";
+    font: "Inter 11";
+}
+
+mainbox {
+    spacing: 8px;
+    padding: 8px;
+    border: 0;
+    background-color: var(background);
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    fixed-height: true;
+    dynamic: false;
+    scrollbar: false;
+    spacing: 4px;
+    border: 0;
+    background-color: #1d2021;
+}
+
+element {
+    padding: 6px;
+    spacing: 6px;
+    border: 0;
+    border-radius: 4px;
+}
+
+element-text {
+    text-color: #ebdbb2;
+    highlight: bold #d79921;
+    font: "JetBrains Mono 11";
+    vertical-align: 0.5;
+}
+
+element-icon {
+    size: 24px;
+}
+
+inputbar {
+    padding: 8px;
+    spacing: 6px;
+    background-color: #32302f;
+    border: 0;
+}
+
+entry {
+    text-color: #ebdbb2;
+    placeholder: "Type to search";
+    placeholder-color: #928374;
+    cursor-color: #d79921;
+}
+
+prompt {
+    text-color: #d79921;
+    padding: 4px;
+}
+
+scrollbar {
+    handle-width: 8px;
+    handle-color: #d79921;
+    background-color: #1d2021;
+    border-color: #3c3836;
+    handle-rounded-corners: true;
+}
+
+button {
+    text-color: #ebdbb2;
+    background-color: #3c3836;
+    border: 1px;
+    border-radius: 4px;
+    padding: 4px;
+}
+
+overlay {
+    timeout: 3000;
+}

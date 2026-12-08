@@ -1,0 +1,63 @@
+/* i3paw fixture: a theme file with the shapes a real one has.
+   Variables live in the * block and are read with var(), the palette is
+   gruvbox dark with the faded accents, and there is one @media block so the
+   parser is exercised on a section inside a section. */
+
+* {
+    background:     #282828;
+    background-alt: #32302f;
+    foreground:     #ebdbb2;
+    faded-red:      #cc241d;
+    faded-green:    #98971a;
+    faded-yellow:   #d79921;
+    faded-blue:     #458588;
+    faded-purple:   #b16286;
+    faded-aqua:     #689d6a;
+    selected:       #3c3836;
+    urgent:         #fb4934;
+    spacing:        6;
+}
+
+/* The window the list sits in. */
+window {
+    width:           640px;
+    border:          2px;
+    border-radius:   10px;
+    background-color: var(background);
+    border-color:    var(selected);
+    padding:         10px;
+    font:            "JetBrains Mono 11";
+}
+
+element normal.normal {
+    background-color: var(background);
+    text-color:      var(foreground);
+}
+
+element selected.normal {
+    background-color: var(selected);
+    text-color:      var(foreground);
+}
+
+element-text {
+    highlight: bold var(faded-yellow);
+}
+
+/* A state a theme sets without naming the widget again. */
+button selected {
+    background-color: var(faded-blue);
+    text-color:      #fbf1c7;
+}
+
+@media ( min-width: 1920px ) {
+    window {
+        width: 900px;
+        padding: 16px;
+    }
+}
+
+listview {
+    lines:   8;
+    spacing: 4px;
+    cycle:   true;
+}
