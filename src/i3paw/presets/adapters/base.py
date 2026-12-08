@@ -25,6 +25,10 @@ from .. import files
 from ..adapter import AdapterBase, Availability, Plan, PresetError, Row, Written
 
 
+YES = {"yes", "true", "on"}
+NO = {"no", "false", "off"}
+
+
 def same(before: str | None, after: str | None) -> bool:
     """Whether two written values say the same thing.
 
@@ -42,7 +46,11 @@ def same(before: str | None, after: str | None) -> bool:
             left = left[1:-1].strip()
         if len(right) >= 2 and right[0] == right[-1] == quote:
             right = right[1:-1].strip()
-    return left == right
+    if left == right:
+        return True
+    # picom takes true/false, polybar takes yes/no, and both read either: the
+    # same truth value in the tool's own spelling is not a change to make.
+    return left.lower() in YES and right.lower() in YES or left.lower() in NO and right.lower() in NO
 
 
 class FileAdapter(AdapterBase):
