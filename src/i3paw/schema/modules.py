@@ -33,6 +33,7 @@ class Module:
     type: str  # the value of type =
     blurb: str
     settings: tuple[Setting, ...]
+    families: tuple[Setting, ...] = ()  # keys read in families: env-*, menu-LEVEL-N
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -567,6 +568,102 @@ XWORKSPACES = Module(
     ),
 )
 
+SCRIPT = Module(
+    'script',
+    'custom/script',
+    "A command's output, refreshed on an interval or read line by line.",
+    (
+        # generated from Module:-script.md
+        _s('exec', 'Exec', STRING, note="A shell command; its output is the module's content."),
+        _s('exec-if', 'Exec if', STRING),
+        _s('tail', 'Tail', BOOL, note='Keep the command running and read its output line by line.'),
+        _s('interval', 'Interval', FLOAT),
+        _s('interval-fail', 'Interval fail', INT),
+        _s('interval-if', 'Interval if', INT),
+        _s('format', 'Format', STRING, note='A polybar format string: <tag> names, %{...} formatting and text.'),
+        _s('format-background', 'Format background', COLOR),
+        _s('format-foreground', 'Format foreground', COLOR),
+        _s('format-padding', 'Format padding', INT),
+        _s('label', 'Label', STRING),
+        _s('label-fail', 'Label fail', STRING),
+        _s('click-left', 'Click left', STRING),
+        _s('click-middle', 'Click middle', STRING),
+        _s('click-right', 'Click right', STRING),
+        _s('double-click-left', 'Double click left', STRING),
+        _s('double-click-middle', 'Double click middle', STRING),
+        _s('double-click-right', 'Double click right', STRING),
+        _s('scroll-up', 'Scroll up', STRING),
+        _s('scroll-down', 'Scroll down', STRING),
+    ),
+    families=(
+        # a family of keys, not one key
+        _s('env-*', 'env-NAME', STRING, note="An environment variable for the script: NAME is the variable's name."),
+    ),
+)
+
+TEXT = Module(
+    'text',
+    'custom/text',
+    'A fixed string, with click and scroll actions of its own.',
+    (
+        # generated from Module:-text.md
+        _s('format', 'Format', STRING, note='A polybar format string: <tag> names, %{...} formatting and text.'),
+        _s('format-background', 'Format background', COLOR),
+        _s('format-foreground', 'Format foreground', COLOR),
+        _s('format-padding', 'Format padding', INT),
+        _s('label', 'Label', STRING),
+        _s('click-left', 'Click left', STRING),
+        _s('click-middle', 'Click middle', STRING),
+        _s('click-right', 'Click right', STRING),
+        _s('scroll-up', 'Scroll up', STRING),
+        _s('scroll-down', 'Scroll down', STRING),
+        _s('content', 'content (deprecated)', STRING, note='Deprecated in 3.7 in favour of label. polybar still reads it.', deprecated=True),
+    ),
+)
+
+MENU = Module(
+    'menu',
+    'custom/menu',
+    'A text menu. Its items are menu-LEVEL-N keys, so the levels are whatever the section writes.',
+    (
+        # generated from Module:-menu.md
+        _s('expand-right', 'Expand right', BOOL),
+        _s('label-open', 'Label open', STRING),
+        _s('label-close', 'Label close', STRING),
+        _s('label-separator', 'Label separator', STRING),
+        _s('format', 'Format', STRING, note='The page shows this line commented out, because <label-toggle><menu> is the default.'),
+    ),
+    families=(
+        # a family of keys, not one key
+        _s('menu-*-*-exec', 'menu-LEVEL-N-exec', STRING, note='The command a menu item runs.'),
+        _s('menu-*-*', 'menu-LEVEL-N', STRING, note="A menu item's text, or the colours of one: menu-LEVEL-N-foreground."),
+    ),
+)
+
+IPC = Module(
+    'ipc',
+    'custom/ipc',
+    "Commands run by polybar-msg; each hook's output is the module's content.",
+    (
+        # generated from Module:-ipc.md
+        _s('initial', 'Initial', INT),
+        _s('format', 'Format', STRING, note='A polybar format string: <tag> names, %{...} formatting and text.'),
+        _s('label', 'Label', STRING),
+        _s('click-left', 'Click left', STRING),
+        _s('click-middle', 'Click middle', STRING),
+        _s('click-right', 'Click right', STRING),
+        _s('scroll-up', 'Scroll up', STRING),
+        _s('scroll-down', 'Scroll down', STRING),
+        _s('double-click-left', 'Double click left', STRING),
+        _s('double-click-right', 'Double click right', STRING),
+    ),
+    families=(
+        # a family of keys, not one key
+        _s('hook-*', 'hook-N', STRING, note='A shell command. polybar-msg action <module> hook N runs hook-N.'),
+        _s('format-*', 'format-N', STRING, note='The format for hook N, and the colours that go with it.'),
+    ),
+)
+
 COUNTER = Module(
     'counter',
     'internal/counter',
@@ -586,6 +683,25 @@ TRAY = Module(
         _s('format', 'Format', STRING, note='A polybar format string: <tag> names, %{...} formatting and text.'),
     ),
 )
+
+# The label keys that hold plain text rather than a format string: a menu
+# item's text, a text module's label. They get a plain row, because a
+# palette of tags over them would offer insertions that do nothing.
+PLAIN_LABELS: dict[str, tuple[str, ...]] = {
+    'alsa': ('label-muted',),
+    'battery': ('label-full', 'label-low'),
+    'bspwm': ('label-separator',),
+    'date': ('label-font',),
+    'github': ('label-offline',),
+    'i3': ('label-separator',),
+    'mpd': ('label-offline',),
+    'network': ('label-disconnected',),
+    'pulseaudio': ('label-muted',),
+    'xkeyboard': ('label-indicator-on-capslock', 'label-indicator-off-capslock', 'label-indicator-on-numlock', 'label-indicator-off-numlock', 'label-indicator-on-scrolllock', 'label-indicator-off-scrolllock'),
+    'xwindow': ('label-maxlen', 'label-empty'),
+    'text': ('label',),
+    'menu': ('label-open', 'label-close', 'label-separator'),
+}
 
 # The keys whose value is a strftime string rather than a polybar format
 # string. A format editor that treats %H as a tag turns the clock into the
@@ -608,6 +724,8 @@ def is_strftime(module: "Module", key: str) -> bool:
 def is_format_key(module: "Module", key: str) -> bool:
     """Whether polybar reads this key as a format string with tags in it."""
     if is_strftime(module, key):
+        return False
+    if key in PLAIN_LABELS.get(module.name, ()):
         return False
     if key.endswith(("-foreground", "-background", "-underline", "-padding", "-width")):
         return False
@@ -660,6 +778,10 @@ DOCUMENTED_TAGS: dict[str, tuple[str, ...]] = {
     'xkeyboard': ('label-layout', 'label-indicator'),
     'xwindow': ('label',),
     'xworkspaces': ('desktop-name', 'icon', 'label-monitor', 'label-state'),
+    'script': ('label', 'label-fail'),
+    'text': ('label',),
+    'menu': ('label-toggle', 'menu', 'label-open'),
+    'ipc': ('output', 'label'),
     'counter': (),
     'tray': (),
 }
@@ -689,6 +811,10 @@ MODULES: tuple[Module, ...] = (
     XKEYBOARD,
     XWINDOW,
     XWORKSPACES,
+    SCRIPT,
+    TEXT,
+    MENU,
+    IPC,
     COUNTER,
     TRAY,
 )
@@ -705,8 +831,50 @@ def names() -> tuple[str, ...]:
     return tuple(module.name for module in MODULES)
 
 
-def option(module: Module, key: str) -> Setting | None:
+def _matches(pattern: str, key: str) -> bool:
+    """Whether a family pattern like menu-*-* covers a key like menu-1-3."""
+    import re
+
+    return re.fullmatch(re.escape(pattern).replace(r"\*", ".+"), key) is not None
+
+
+def setting_for(module: Module, key: str) -> Setting | None:
+    """The setting a key belongs to: its own, or the family that covers it.
+
+    A family answers with the family's setting carrying the real key, so the row
+    it builds edits menu-1-3 rather than the pattern.
+    """
+    from dataclasses import replace
+
     for setting in module.settings:
         if setting.name == key:
             return setting
+    for family in module.families:
+        if _matches(family.name, key):
+            return replace(family, name=key, label=key)
     return None
+
+
+def option(module: Module, key: str) -> Setting | None:
+    return setting_for(module, key)
+
+
+def matches(pattern: str, key: str) -> bool:
+    """Whether a key belongs to a family, e.g. menu-1-3 to menu-*-*."""
+    return _matches(pattern, key)
+
+
+def family_keys(module: Module, keys) -> list[tuple[Setting, list[str]]]:
+    """Each family with the keys of this section that belong to it, in file order.
+
+    A key lands in the first family that covers it and no other. menu-*-* also
+    matches menu-0-0-exec, so without this the exec keys would be drawn twice,
+    and the second row would be the one edits were read from.
+    """
+    out = [(family, []) for family in module.families]
+    for key in keys:
+        for family, bucket in out:
+            if _matches(family.name, key):
+                bucket.append(key)
+                break
+    return out

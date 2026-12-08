@@ -166,7 +166,9 @@ class PolybarSession:
             if entry.section == f"module/{name}"
             and entry.key != "type"
             and entry.key not in file_level
-            and entry.key not in found.keys
+            # The module's own keys, and the families it reads: menu-1-3 is a
+            # menu item, not a typo, even though no page lists that exact key.
+            and module_schema.setting_for(found, entry.key) is None
             and not entry.key.endswith(cosmetic)
         ]
 
@@ -286,7 +288,9 @@ class PolybarSession:
             if entry.section == f"module/{name}"
             and entry.key != "type"
             and entry.key not in file_level
-            and entry.key not in found.keys
+            # The module's own keys, and the families it reads: menu-1-3 is a
+            # menu item, not a typo, even though no page lists that exact key.
+            and module_schema.setting_for(found, entry.key) is None
             and not entry.key.endswith(cosmetic)
         ]
 

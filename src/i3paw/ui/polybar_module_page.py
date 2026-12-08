@@ -40,7 +40,8 @@ class PolybarModulePage(QWidget):
         super().__init__(parent)
         self.session = session
         self.module: str | None = None
-        self.rows: dict[str, SettingRow] = {}
+        self.rows: dict[str, object] = {}
+        self.extra: dict[str, str] = {}  # keys typed into a family's add row
         self.pending: tuple | None = None
         self._loading = True
 
@@ -139,6 +140,7 @@ class PolybarModulePage(QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
         self.rows = {}
+        self.extra = {}
         if self.module is None:
             self.title.setText("No modules")
             self.blurb.setText("This file defines no [module/...] section yet.")
@@ -170,8 +172,97 @@ class PolybarModulePage(QWidget):
             row.edited.connect(self._staged)
             self.rows[setting.name] = row
             self.column.addWidget(row)
+        keys = [
+            entry.key
+            for entry in self.session._doc().entries()
+            if entry.section == f"module/{self.module}"
+        ]
+        self._family_rows(found, keys)
         self.column.addStretch(1)
         self._note_warnings()
+
+    def _family_rows(self, found, keys: list[str]) -> None:
+        """The keys the module reads in families, as the file writes them.
+
+        menu-LEVEL-N is the case this exists for: no page can list the levels a
+        menu has, so the page shows the ones in the section and offers to add
+        another, instead of calling menu-1-3 a key polybar ignores.
+        """
+        for family, present in module_schema.family_keys(found, keys):
+            note = QLabel(family.note or family.label)
+            note.setObjectName("pageBlurb")
+            note.setWordWrap(True)
+            self.column.addWidget(note)
+            for key in present:
+                setting = module_schema.setting_for(found, key)
+                if setting is None:
+                    continue
+                value = self.session.raw(f"module/{self.module}", key)
+                row = (
+                    FormatEditor(found, setting, value)
+                    if module_schema.is_format_key(found, key)
+                    else SettingRow(setting, value)
+                )
+                row.edited.connect(self._staged)
+                self.rows[key] = row
+                self.column.addWidget(row)
+            self._add_row(found, family)
+
+    def _add_row(self, found, family) -> None:
+        frame = QFrame()
+        frame.setObjectName("settingRow")
+        box = QHBoxLayout(frame)
+        box.setContentsMargins(12, 6, 12, 6)
+        box.setSpacing(8)
+        key = QLineEdit()
+        key.setPlaceholderText(family.label)
+        key.setMaximumWidth(220)
+        value = QLineEdit()
+        value.setPlaceholderText("value")
+        button = QPushButton("Add")
+        box.addWidget(key)
+        box.addWidget(value, 1)
+        box.addWidget(button)
+        button.clicked.connect(lambda: self.add_key(found, family, key, value, frame))
+        self.column.addWidget(frame)
+
+    def add_key(self, found, family, key_edit, value_edit, frame) -> None:
+        """The Add button: what was typed, staged as one more key of the family."""
+        self._stage_new_key(found, family, key_edit.text(), value_edit.text(), frame)
+
+    def _stage_new_key(self, found, family, typed: str, value: str, frame) -> None:
+        """Add one key of a family: checked against the family before it is staged."""
+        key = typed.strip()
+        if not key:
+            self.status.setText(f"Type the key to add, in the form {family.label}.")
+            return
+        if not module_schema.matches(family.name, key):
+            self.status.setText(f"{key} is not one of the {family.label} keys of {found.type}.")
+            return
+        if key in self.rows or self.session.raw(f"module/{self.module}", key) is not None:
+            self.status.setText(f"{key} is already in [module/{self.module}].")
+            return
+        setting = module_schema.setting_for(found, key)
+        if setting is None:
+            self.status.setText(f"{key} does not belong to {found.type}.")
+            return
+        row = (
+            FormatEditor(found, setting, value)
+            if module_schema.is_format_key(found, key)
+            else SettingRow(setting, value)
+        )
+        row.edited.connect(self._staged)
+        self.rows[key] = row
+        self.extra[key] = value
+        if frame is not None:
+            self.column.insertWidget(self.column.indexOf(frame), row)
+        else:
+            self.column.insertWidget(self.column.count() - 1, row)
+        self.pending = ("options", self.module, self.option_changes())
+        self.status.setText(
+            f"Staged: {key} = {value or '(empty)'} is added to [module/{self.module}]."
+        )
+        self.edited.emit()
 
     def _note_warnings(self) -> None:
         if self.module is None:
@@ -191,7 +282,7 @@ class PolybarModulePage(QWidget):
         self.edited.emit()
 
     def option_changes(self) -> dict[str, str]:
-        out: dict[str, str] = {}
+        out: dict[str, str] = dict(self.extra)
         for key, row in self.rows.items():
             if row.is_staged():
                 value = row.value()

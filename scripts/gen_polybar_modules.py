@@ -60,10 +60,51 @@ MODULES = {
     "xwindow": ("internal/xwindow", "Module:-xwindow.md", "The title of the focused window."),
     "xworkspaces": ("internal/xworkspaces", "Module:-xworkspaces.md",
                     "EWMH workspaces, for a window manager that is not i3."),
+    "script": ("custom/script", "Module:-script.md",
+               "A command's output, refreshed on an interval or read line by line."),
+    "text": ("custom/text", "Module:-text.md",
+             "A fixed string, with click and scroll actions of its own."),
+    "menu": ("custom/menu", "Module:-menu.md",
+             "A text menu. Its items are menu-LEVEL-N keys, so the levels are whatever "
+             "the section writes."),
+    "ipc": ("custom/ipc", "Module:-ipc.md",
+            "Commands run by polybar-msg; each hook's output is the module's content."),
 }
 
 # The pages whose example section is not named after the module.
-SECTIONS = {"xbacklight": "backlight", "xwindow": "title", "xworkspaces": "ewmh"}
+SECTIONS = {
+    "xbacklight": "backlight",
+    "xwindow": "title",
+    "xworkspaces": "ewmh",
+    # The custom module pages name their example after the thing being shown,
+    # not after the module: script shows [module/pkgupdates-available] and so on.
+    "script": "pkgupdates-available",
+    "text": "my-text-label",
+    "menu": "menu-apps",
+    "ipc": "subscriber",
+}
+
+# Keys a module reads in families rather than one at a time: env-NAME, hook-N,
+# menu-LEVEL-N. The documentation can only show examples of these, so the table
+# declares the family and the page shows the keys the section actually writes.
+# pattern -> (kind, how it is written, what it holds)
+FAMILIES = {
+    "script": (
+        ("env-*", "STRING", "env-NAME",
+         "An environment variable for the script: NAME is the variable's name."),
+    ),
+    "ipc": (
+        ("hook-*", "STRING", "hook-N",
+         "A shell command. polybar-msg action <module> hook N runs hook-N."),
+        ("format-*", "STRING", "format-N",
+         "The format for hook N, and the colours that go with it."),
+    ),
+    "menu": (
+        ("menu-*-*-exec", "STRING", "menu-LEVEL-N-exec", "The command a menu item runs."),
+        ("menu-*-*", "STRING", "menu-LEVEL-N",
+         "A menu item's text, or the colours of one: menu-LEVEL-N-foreground."),
+    ),
+}
 
 # The two modules with no page of their own. Read from the source instead:
 # counter takes only a format, and tray's real settings are the bar's tray-*
@@ -82,6 +123,21 @@ FROM_SOURCE = {
         "the tray sits in the format.",
         [("format", "<tray>", "STRING")],
     ),
+}
+
+# Keys the page documents only inside a comment, so the parser never sees them.
+# Both are real: polybar reads them today. The third item is whether the page
+# marks the key deprecated.
+EXTRA = {
+    "text": [
+        ("content", "STRING", "content (deprecated)",
+         "Deprecated in 3.7 in favour of label. polybar still reads it.", True),
+    ],
+    "menu": [
+        ("format", "STRING", "Format",
+         "The page shows this line commented out, because <label-toggle><menu> is the "
+         "default.", False),
+    ],
 }
 
 # Where a name or a documented example would give the wrong type.
@@ -148,6 +204,7 @@ class Module:
     type: str  # the value of type =
     blurb: str
     settings: tuple[Setting, ...]
+    families: tuple[Setting, ...] = ()  # keys read in families: env-*, menu-LEVEL-N
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -160,12 +217,22 @@ def _s(name: str, label: str, kind: str, **kw) -> Setting:
 '''
 
 
+def _matches(pattern: str, key: str) -> bool:
+    """Whether a family pattern like menu-*-* covers a key like menu-1-3."""
+    import re
+
+    return re.fullmatch(re.escape(pattern).replace(r"\*", ".+"), key) is not None
+
+
 def emit() -> str:
     out = [HEADER]
     for module, (type_value, page, blurb) in MODULES.items():
+        patterns = [spec[0] for spec in FAMILIES.get(module, ())]
         out.append(f"\n{module.upper()} = Module(\n    {module!r},\n    {type_value!r},\n    {blurb!r},\n    (\n")
         out.append("        # generated from " + page + "\n")
         for option in OPTIONS[module]:
+            if any(_matches(pattern, option.name) for pattern in patterns):
+                continue
             extra = ""
             if option.name in NOTES:
                 extra = f", note={NOTES[option.name]!r}"
@@ -174,7 +241,18 @@ def emit() -> str:
             out.append(
                 f"        _s({option.name!r}, {option.label!r}, {KIND_NAMES[option.kind]}{extra}),\n"
             )
-        out.append("    ),\n)\n")
+        for name, kind, label, note, deprecated in EXTRA.get(module, ()):
+            flag = ", deprecated=True" if deprecated else ""
+            out.append(f"        _s({name!r}, {label!r}, {kind}, note={note!r}{flag}),\n")
+        out.append("    ),\n")
+        specs = FAMILIES.get(module, ())
+        if specs:
+            out.append("    families=(\n")
+            out.append("        # a family of keys, not one key\n")
+            for pattern, kind, label, note in specs:
+                out.append(f"        _s({pattern!r}, {label!r}, {kind}, note={note!r}),\n")
+            out.append("    ),\n")
+        out.append(")\n")
     for module, (type_value, blurb, entries) in FROM_SOURCE.items():
         out.append(f"\n{module.upper()} = Module(\n    {module!r},\n    {type_value!r},\n    {blurb!r},\n    (\n")
         out.append("        # read from src/modules/" + module + ".cpp: no page documents it\n")
@@ -182,7 +260,31 @@ def emit() -> str:
             out.append(f"        _s({name!r}, {name.capitalize()!r}, {kind}, note={NOTES[name]!r}),\n")
         out.append("    ),\n)\n")
 
+    # A label key is a format string only if it can hold something that expands.
+    # menu's label-open = Apps and text's label = Some random label are plain
+    # text: a palette of tags over them would offer insertions that mean nothing
+    # there, and the page says so by showing no tokens for them.
+    plain = {}
+    for module, options in OPTIONS.items():
+        bare = [
+            option.name
+            for option in options
+            if option.name.startswith("label")
+            and not option.name.endswith(("-foreground", "-background", "-underline", "-padding", "-width"))
+            and not any(mark in (option.example or "") for mark in ("%", "<", "{"))
+        ]
+        if bare:
+            plain[module] = tuple(bare)
+
     names = list(MODULES) + list(FROM_SOURCE)
+    out.append("\n# The label keys that hold plain text rather than a format string: a menu\n")
+    out.append("# item's text, a text module's label. They get a plain row, because a\n")
+    out.append("# palette of tags over them would offer insertions that do nothing.\n")
+    out.append("PLAIN_LABELS: dict[str, tuple[str, ...]] = {\n")
+    for module, keys in plain.items():
+        joined = ", ".join(repr(key) for key in keys) + ("," if len(keys) == 1 else "")
+        out.append(f"    {module!r}: ({joined}),\n")
+    out.append("}\n")
     out.append("\n# The keys whose value is a strftime string rather than a polybar format\n")
     out.append("# string. A format editor that treats %H as a tag turns the clock into the\n")
     out.append("# literal text \"%H\", which is the quiet kind of damage this list stops.\n")
@@ -205,6 +307,8 @@ def is_strftime(module: "Module", key: str) -> bool:
 def is_format_key(module: "Module", key: str) -> bool:
     """Whether polybar reads this key as a format string with tags in it."""
     if is_strftime(module, key):
+        return False
+    if key in PLAIN_LABELS.get(module.name, ()):
         return False
     if key.endswith(("-foreground", "-background", "-underline", "-padding", "-width")):
         return False
@@ -268,11 +372,53 @@ def names() -> tuple[str, ...]:
     return tuple(module.name for module in MODULES)
 
 
-def option(module: Module, key: str) -> Setting | None:
+def _matches(pattern: str, key: str) -> bool:
+    """Whether a family pattern like menu-*-* covers a key like menu-1-3."""
+    import re
+
+    return re.fullmatch(re.escape(pattern).replace(r"\*", ".+"), key) is not None
+
+
+def setting_for(module: Module, key: str) -> Setting | None:
+    """The setting a key belongs to: its own, or the family that covers it.
+
+    A family answers with the family's setting carrying the real key, so the row
+    it builds edits menu-1-3 rather than the pattern.
+    """
+    from dataclasses import replace
+
     for setting in module.settings:
         if setting.name == key:
             return setting
+    for family in module.families:
+        if _matches(family.name, key):
+            return replace(family, name=key, label=key)
     return None
+
+
+def option(module: Module, key: str) -> Setting | None:
+    return setting_for(module, key)
+
+
+def matches(pattern: str, key: str) -> bool:
+    """Whether a key belongs to a family, e.g. menu-1-3 to menu-*-*."""
+    return _matches(pattern, key)
+
+
+def family_keys(module: Module, keys) -> list[tuple[Setting, list[str]]]:
+    """Each family with the keys of this section that belong to it, in file order.
+
+    A key lands in the first family that covers it and no other. menu-*-* also
+    matches menu-0-0-exec, so without this the exec keys would be drawn twice,
+    and the second row would be the one edits were read from.
+    """
+    out = [(family, []) for family in module.families]
+    for key in keys:
+        for family, bucket in out:
+            if _matches(family.name, key):
+                bucket.append(key)
+                break
+    return out
 ''')
     return "".join(out)
 
