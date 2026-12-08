@@ -463,6 +463,75 @@ class PolybarSession:
                     self.states.get(self.primary))
         return edit if edit.changed else None
 
+    def plan_mixed(
+        self,
+        *,
+        bars: dict[str, dict[str, str]] | None = None,
+        modules: dict[str, dict[str, str]] | None = None,
+    ) -> list[Edit]:
+        """Bar keys and module options together, one edit per file.
+
+        A preset sets both at once, and planning each section on its own would
+        give two edits of the same file that each miss the other's change. Each
+        section is written into the file that holds it, so an included file is
+        edited where it is rather than copied into the root config.
+        """
+        nodes: dict[Path, list] = {}
+        summaries: dict[Path, list[str]] = {}
+
+        def current(path: Path) -> list:
+            if path not in nodes:
+                nodes[path] = list(self._doc(path).nodes)
+            return nodes[path]
+
+        for name, options in (bars or {}).items():
+            section = f"bar/{name}"
+            hit = self._doc_for(section)
+            if hit is None:
+                raise ValueError(f"section [{section}] is not in this config")
+            path = hit[0]
+            for key, text in options.items():
+                setting = schema.BY_KEY.get(key)
+                if setting is None:
+                    raise KeyError(f"{key} is not a polybar bar key this app knows")
+                problem = validate_setting(setting, text)
+                if problem:
+                    raise ValueError(problem)
+                nodes[path] = _set_in_section(current(path), section, setting, text)
+            summaries.setdefault(path, []).append(
+                f"{len(options)} key{'s' if len(options) != 1 else ''} of [{section}]"
+            )
+
+        for name, options in (modules or {}).items():
+            section = f"module/{name}"
+            if name not in self.modules():
+                raise ValueError(f"there is no [module/{name}] section")
+            found = module_schema.module_for(self.module_type(name) or "")
+            if found is None:
+                raise ValueError(f"[module/{name}] has no type this app knows")
+            hit = self._doc_for(section)
+            path = hit[0] if hit else self.primary
+            for key, text in options.items():
+                setting = module_schema.option(found, key)
+                if setting is None:
+                    raise KeyError(f"{key} is not an option of {found.type}")
+                problem = validate_setting(setting, text)
+                if problem:
+                    raise ValueError(problem)
+                nodes[path] = _set_in_section(current(path), section, setting, text)
+            summaries.setdefault(path, []).append(
+                f"{len(options)} option{'s' if len(options) != 1 else ''} of [{section}]"
+            )
+
+        edits: list[Edit] = []
+        for path, node_list in nodes.items():
+            after = IniDocument(self._doc(path).text, tuple(node_list), tool="polybar").render()
+            edit = Edit(path, self.text(path), after, "; ".join(summaries.get(path, [])),
+                        self.states.get(path))
+            if edit.changed:
+                edits.append(edit)
+        return edits
+
     # -- checking ---------------------------------------------------------
     def validate_edit(self, edit: Edit) -> Validation:
         warnings: list[str] = []
@@ -602,7 +671,9 @@ def _set_in_section(nodes: list, section: str, setting, text: str) -> list:
         if isinstance(nodes[index], SectionLine):
             end = index
             break
-    for index in range(start + 1, end):
+    # The last line for a key is the one polybar reads, so that is the one to
+    # change; writing an earlier duplicate would leave the value as it was.
+    for index in reversed(range(start + 1, end)):
         node = nodes[index]
         if isinstance(node, KeyLine) and node.key == setting.name:
             nodes[index] = node.with_value(text)

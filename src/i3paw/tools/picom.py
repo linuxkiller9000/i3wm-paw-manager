@@ -103,7 +103,10 @@ def _render_inline(entries: list[tuple[str, str]]) -> str:
 
 def _with_statement(doc: PicomDocument, key: str, value: object, *, sep: str = " = ") -> PicomDocument:
     nodes = list(doc.nodes)
-    for index, node in enumerate(nodes):
+    # The last statement for a key is the one picom uses, so that is the one to
+    # change: writing the first would leave the effective value alone.
+    for index in reversed(range(len(nodes))):
+        node = nodes[index]
         if isinstance(node, Statement) and node.name == key:
             nodes[index] = replace(node, value=value, term=";")
             return PicomDocument(doc.text, tuple(nodes))

@@ -417,7 +417,9 @@ def _set_in_section(nodes: list, section: str, key: str, value: str) -> list:
         if isinstance(nodes[index], SectionLine):
             end = index
             break
-    for index in range(start + 1, end):
+    # dunst keeps the last value it reads, so the last line for a key is the one
+    # to change, and an earlier duplicate stays as it was.
+    for index in reversed(range(start + 1, end)):
         node = nodes[index]
         if isinstance(node, KeyLine) and node.key == key:
             nodes[index] = node.with_value(_quote_like(node.value, value))

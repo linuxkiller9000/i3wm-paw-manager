@@ -127,6 +127,10 @@ class I3Session:
             return False
         if setting.block:
             return tuple(entry.block) == setting.block
+        if entry.block:
+            # "font" at the top level and "font" inside bar { } are two different
+            # lines, and a top-level setting is not the one written in a block.
+            return False
         return True
 
     def locations(self, setting: Setting) -> list[tuple[Path, object]]:
@@ -491,6 +495,7 @@ class I3Session:
         colours: list[tuple[Setting, str]] | None = None,
         variables: list[tuple[str, str]] | None = None,
         renames: list[tuple[str, str]] | None = None,
+        settings: list[tuple[Setting, str]] | None = None,
     ) -> list[Edit]:
         """Plan every kind of edit together, so they all start from one baseline.
 
@@ -541,6 +546,10 @@ class I3Session:
             write(setting, value, insert=True)
         for setting, value in colours or []:
             write(setting, value, insert=False)
+        for setting, value in settings or []:
+            # Settings handed over already resolved, for callers that address a
+            # key the schema cannot look up by name alone (the bar's own font).
+            write(setting, value, insert=True)
         for name, value in variables or []:
             # Look the variable up in the working copy, not in the original
             # document: an earlier edit to the same file replaced those entries.
@@ -651,6 +660,15 @@ def _verify_i3() -> None:
     proc = subprocess.run(["i3-msg", "-t", "get_version"], capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError("i3 is not answering on its socket")
+
+
+def running() -> bool:
+    """Whether i3 answers on its socket, which is as close as it gets to a liveness check."""
+    try:
+        _verify_i3()
+    except Exception:
+        return False
+    return True
 
 
 def session_for(discovery: Discovery, guard: Guard | None = None) -> I3Session:
