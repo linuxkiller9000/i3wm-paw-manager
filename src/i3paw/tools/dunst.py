@@ -145,6 +145,23 @@ class DunstSession:
                     out.append(name)
         return out
 
+    def is_rule(self, section: str) -> bool:
+        """A section dunst treats as a rule: any name that is not one of its own."""
+        return (
+            section not in ("global", "experimental")
+            and section not in schema.URGENCY_SECTIONS
+        )
+
+    def rules(self) -> list[str]:
+        """The rule sections the files have, in the order dunst applies them."""
+        return [name for name in self.sections() if self.is_rule(name)]
+
+    def _setting(self, section: str, key: str):
+        """The setting for a key, in a rule section or one of dunst's own."""
+        if self.is_rule(section):
+            return schema.rule_field(key)
+        return schema.option(section, key)
+
     def urgency_sections(self) -> list[str]:
         """The urgency sections the file actually has, in the order dunst reads them."""
         return [name for name in self.sections() if name in schema.URGENCY_SECTIONS]
@@ -189,7 +206,7 @@ class DunstSession:
             for entry in self.docs[path].entries():
                 if entry.section != section:
                     continue
-                if schema.option(section, entry.key) is not None:
+                if self._setting(section, entry.key) is not None:
                     continue
                 if any(key == entry.key for key, _why in out):
                     continue
@@ -210,7 +227,7 @@ class DunstSession:
         """
         by_file: dict[Path, list[tuple[str, str, str]]] = {}
         for section, key, value in changes:
-            setting = schema.option(section, key)
+            setting = self._setting(section, key)
             if setting is None:
                 raise KeyError(f"{key} is not a key dunst reads in [{section}]")
             problem = validate_setting(setting, _unquote(value))
@@ -231,6 +248,72 @@ class DunstSession:
                 edits.append(edit)
         return edits
 
+    def plan_add_rule(self, name: str) -> Edit:
+        """A new, empty rule section at the end of the file being edited."""
+        cleaned = name.strip()
+        if not cleaned or cleaned.startswith("["):
+            raise ValueError("a rule needs a name")
+        if cleaned in self.sections():
+            raise ValueError(f"there is already a [{cleaned}] section")
+        doc = self._doc()
+        nodes = list(doc.nodes)
+        if nodes and not (isinstance(nodes[-1], RawLine) and nodes[-1].text.endswith("\n")):
+            nodes.append(RawLine("", "\n"))
+        nodes.append(RawLine("", f"\n[{cleaned}]\n"))
+        after = IniDocument(doc.text, tuple(nodes), tool="dunst").render()
+        return Edit(
+            self.primary,
+            self.text(),
+            after,
+            f"a new rule [{cleaned}]",
+            self.states.get(self.primary),
+        )
+
+    def plan_remove_rule(self, name: str) -> Edit:
+        """Drop a whole rule section, from the file that defines it."""
+        if name not in self.rules():
+            raise ValueError(f"there is no [{name}] rule section")
+        path = self.owner_section(name) or self.primary
+        doc = self._doc(path)
+        nodes = list(doc.nodes)
+        start = _section_index(nodes, name)
+        end = len(nodes)
+        for index in range(start + 1, len(nodes)):
+            if isinstance(nodes[index], SectionLine):
+                end = index
+                break
+        while end > start and isinstance(nodes[end - 1], RawLine) and not nodes[end - 1].text.strip():
+            end -= 1
+        kept = nodes[:start] + nodes[end:]
+        after = IniDocument(doc.text, tuple(kept), tool="dunst").render()
+        return Edit(path, self.text(path), after, f"no rule [{name}]", self.states.get(path))
+
+    def owner_section(self, section: str) -> Path | None:
+        """The file a section is written in: the first one that has it."""
+        for path in self.files():
+            if section in self.docs[path].sections():
+                return path
+        return None
+
+    def rule_warnings(self, name: str) -> list[str]:
+        """What is worth saying about a rule before it is applied."""
+        out: list[str] = []
+        keys = [
+            entry.key
+            for path in self.files()
+            for entry in self.docs[path].entries()
+            if entry.section == name
+        ]
+        if not keys:
+            out.append(f"[{name}] has no settings yet")
+            return out
+        if not any(schema.is_match(key) for key in keys):
+            out.append(
+                f"[{name}] has no filter, so it matches every notification; "
+                "dunst applies it to all of them"
+            )
+        return out
+
     # -- checking ---------------------------------------------------------
     def validate_edit(self, edit: Edit) -> Validation:
         warnings: list[str] = []
@@ -247,7 +330,7 @@ class DunstSession:
             for entry in doc.entries():
                 if entry.section != section:
                     continue
-                setting = schema.option(section, entry.key)
+                setting = self._setting(section, entry.key)
                 if setting is None:
                     reason = schema.removed(entry.key)
                     if reason:

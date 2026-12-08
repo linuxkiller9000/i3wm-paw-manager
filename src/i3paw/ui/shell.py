@@ -252,10 +252,13 @@ class MainWindow(QMainWindow):
             ]
         if self.dunst is not None:
             from .dunst_page import DunstPage
+            from .dunst_rules_page import DunstRulesPage
 
             self.dunst_page = DunstPage(self.dunst)
             self._add_page("Notifications", self.dunst_page)
-            self.dunst_pages = [self.dunst_page]
+            self.dunst_rules_page = DunstRulesPage(self.dunst)
+            self._add_page("Notification rules", self.dunst_rules_page)
+            self.dunst_pages = [self.dunst_page, self.dunst_rules_page]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -378,7 +381,11 @@ class MainWindow(QMainWindow):
         variables: list[tuple[str, str]] = []
         renames: list[tuple[str, str]] = []
         for page in self.pages:
+            # picom, polybar and dunst each plan their own files, and their
+            # section-and-key changes are not i3 directives.
             if page in self.picom_pages or page in self.polybar_pages:
+                continue
+            if page in self.dunst_pages:
                 continue
             if hasattr(page, "changes"):
                 changes.update(page.changes())
@@ -407,12 +414,12 @@ class MainWindow(QMainWindow):
                 "Apply them first, then the rest."
             )
         dunst_edits = self._plan_dunst()
+        picom_edits = self._plan_picom()
         if dunst_edits and (line_edits or binding_edits or picom_edits or polybar_edits):
             raise ValueError(
                 "the notification changes are reloaded and checked on their own. "
                 "Apply them first, then the rest."
             )
-        picom_edits = self._plan_picom()
         paths = {edit.path for edit in picom_edits} & {
             edit.path for edit in line_edits + binding_edits
         }
@@ -450,9 +457,12 @@ class MainWindow(QMainWindow):
             return []
         staged = [page for page in self.dunst_pages if page.is_staged()]
         if len(staged) > 1:
+            names = ", ".join(
+                self.sidebar.item(self.stack.indexOf(page)).text() for page in staged
+            )
             raise ValueError(
-                "changes from more than one page touch the notification config. "
-                "Apply one of them first."
+                f"both {names} have staged changes, and both write dunstrc and its "
+                "drop-ins. Apply one of them before staging the other."
             )
         return staged[0].plan() if staged else []
 

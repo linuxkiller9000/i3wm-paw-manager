@@ -149,6 +149,7 @@ RULES: tuple[Setting, ...] = (
     _s('foreground', 'Foreground', COLOR, 'rules', default='*'),
     _s('highlight', 'Highlight', GRADIENT, 'rules', default='*', note='The colour of URLs and actions in the text: one colour, or a gradient.'),
     _s('default_icon', 'Default icon', PATH, 'rules', default='*'),
+    _s('format', 'Format', STRING, 'rules', default='<b>%s</b>\\n%b', note='Pango markup with %s for the summary and %b for the body.'),
     _s('fullscreen', 'Fullscreen', ENUM, 'rules', values=('suppress', 'show', 'delay', 'pushback'), default='show'),
     _s('new_icon', 'New icon', PATH, 'rules', default='*'),
     _s('set_stack_tag', 'Set stack tag', STRING, 'rules', default='*'),
@@ -167,9 +168,15 @@ RULES: tuple[Setting, ...] = (
     _s('icon_position', 'Icon position', ENUM, 'rules', values=('left', 'right', 'top', 'off'), default='*'),
     _s('enabled', 'Enabled', BOOL, 'rules', default='true'),
     _s('progress_bar_horizontal_alignment', 'Progress bar horizontal alignment', ENUM, 'rules', values=('left', 'center', 'right'), default='center'),
+    _s('min_icon_size', 'Min icon size', INT, 'rules', default='*'),
+    _s('max_icon_size', 'Max icon size', INT, 'rules', default='*'),
     _s('override_pause_level', 'Override pause level', INT, 'rules', default='-1', note='The pause level a notification is given when it has none.'),
     _s('frame_color', 'Frame color', COLOR, 'rules', default='#888888'),
 )
+
+# What a rule can match on, and what it can change.
+MATCH_FIELDS: tuple[str, ...] = ('appname', 'body', 'category', 'desktop_entry', 'icon', 'msg_urgency', 'match_dbus_timeout', 'stack_tag', 'summary')
+SET_FIELDS: tuple[str, ...] = ('match_transient', 'script', 'background', 'action_name', 'foreground', 'highlight', 'default_icon', 'format', 'fullscreen', 'new_icon', 'set_stack_tag', 'set_transient', 'set_category', 'timeout', 'override_dbus_timeout', 'urgency', 'skip_display', 'history_ignore', 'word_wrap', 'ellipsize', 'alignment', 'hide_text', 'markup', 'icon_position', 'enabled', 'progress_bar_horizontal_alignment', 'min_icon_size', 'max_icon_size', 'override_pause_level', 'frame_color')
 
 
 SECTIONS: tuple[Section, ...] = (
@@ -199,6 +206,21 @@ REMOVED_KEYS: dict[str, str] = {'geometry': 'Removed: split into width, height, 
 def removed(key: str) -> str | None:
     """Why a key that used to exist is not read any more, or None."""
     return REMOVED_KEYS.get(key)
+
+
+def is_match(key: str) -> bool:
+    """Whether a rule field filters notifications rather than changing them."""
+    return key in MATCH_FIELDS
+
+
+def rule_field(key: str) -> Setting | None:
+    """The setting for a key inside a rule section."""
+    for setting in RULES:
+        if setting.name == key:
+            return setting
+    return None
+
+
 ALL: tuple[Setting, ...] = GLOBAL + EXPERIMENTAL
 BY_KEY = {setting.name: setting for setting in ALL}
 

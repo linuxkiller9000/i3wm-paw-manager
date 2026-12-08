@@ -28,7 +28,11 @@ def test_the_table_is_the_size_dunst_s_table_is():
     assert len(dunst.GLOBAL) == 65
     assert len(dunst.URGENCY) == 6
     assert len(dunst.EXPERIMENTAL) == 3
-    assert len(dunst.RULES) == 36
+    # 9 filters and 30 keys that change the notification, from struct rule. Three
+    # of the 30 (format, min_icon_size, max_icon_size) are listed under the
+    # global section in the table and carry a rule offset as well, so a count of
+    # the entries whose section is a rule comes up three short.
+    assert len(dunst.RULES) == 39
 
 
 def test_every_setting_has_a_kind_the_editors_know():
