@@ -308,3 +308,11 @@ GL in the sandbox so blur and fading are configured but not visible, dunst 1.5
 drawing the notification across the top. Two renders are never compared byte for
 byte; the sidecar beside each picture carries the candidate hash, the image hash,
 the renderer version, the tool versions and the reasons two renders differ.
+
+Each of the seven looks has a candidate directory and a picture, and
+`previews/looks.json` ties them together: the look file's sha256, the
+candidate's sha256 and the renderer version. A test compares all three, so a
+look that changes without its preview being re-rendered fails the build instead
+of shipping a picture that describes a look nobody has any more.
+`scripts/make-candidates.py` rebuilds the candidates from the looks through the
+engine and the adapters, and `scripts/render-previews` renders them.
