@@ -31,6 +31,11 @@ BLOCK = "block"  # a nested block, edited by its own page
 READONLY = "readonly"
 
 COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+# Some tools take alpha as the first pair: #AARRGGBB. i3 does not, so it is
+# opted into per setting rather than widened everywhere.
+ALPHA_COLOR_RE = re.compile(
+    r"^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+)
 SIZE_RE = re.compile(r"^-?\d+\s*x\s*-?\d+$")
 LENGTH_RE = re.compile(r"^\(\s*\d+\s*,\s*\d+\s*\)$")
 INT_RE = re.compile(r"^-?\d+$")
@@ -58,6 +63,7 @@ class Setting:
     reason: str = ""
     doc: str = ""
     aliases: tuple[str, ...] = ()
+    alpha: bool = False
     subkey: str | None = None  # e.g. gaps inner
     block: tuple[str, ...] = ()  # e.g. ('bar', 'colors')
     colors: int = 1  # for colour settings: how many values on the line
@@ -120,8 +126,9 @@ def validate(setting: Setting, text: str) -> str | None:
                 f"{setting.name}: expected {setting.colors} colours, "
                 f"got {len(parts)}"
             )
+        pattern = ALPHA_COLOR_RE if setting.alpha else COLOR_RE
         for part in parts:
-            if not COLOR_RE.match(part):
+            if not pattern.match(part):
                 return f"{setting.name}: {part} is not a colour like #1e1e2e"
         return None
     if setting.kind == MODIFIER:
@@ -143,8 +150,9 @@ def validate(setting: Setting, text: str) -> str | None:
         parts = [part for part in value.split() if not part.endswith("%")]
         if not parts or len(parts) > 2:
             return f"{setting.name}: expected one colour, or two for a gradient"
+        pattern = ALPHA_COLOR_RE if setting.alpha else COLOR_RE
         for part in parts:
-            if not COLOR_RE.match(part):
+            if not pattern.match(part):
                 return f"{setting.name}: {part} is not a colour like #1e1e2e"
         return None
     if setting.kind == TIME:

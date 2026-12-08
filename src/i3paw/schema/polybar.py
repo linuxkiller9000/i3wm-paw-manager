@@ -66,13 +66,13 @@ COLOUR_GROUP = Group(
     COLOURS,
     "Bar colours. Hex with or without alpha: #RRGGBB or #AARRGGBB.",
     (
-        _s("background", "Background", COLOURS, COLOR),
-        _s("foreground", "Foreground", COLOURS, COLOR),
-        _s("line-color", "Line colour", COLOURS, COLOR),
+        _s("background", "Background", COLOURS, COLOR, alpha=True),
+        _s("foreground", "Foreground", COLOURS, COLOR, alpha=True),
+        _s("line-color", "Line colour", COLOURS, COLOR, alpha=True),
         _s("line-size", "Line size", COLOURS, INT, minimum=0, unit=" px"),
         _s("overline-size", "Overline size", COLOURS, INT, minimum=0, unit=" px"),
         _s("underline-size", "Underline size", COLOURS, INT, minimum=0, unit=" px"),
-        _s("border-color", "Border colour", COLOURS, COLOR),
+        _s("border-color", "Border colour", COLOURS, COLOR, alpha=True),
         _s("border-size", "Border size", COLOURS, INT, minimum=0, unit=" px"),
     ),
 )
