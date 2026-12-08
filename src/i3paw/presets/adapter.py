@@ -66,6 +66,66 @@ class Change:
 
 
 @dataclass(frozen=True)
+class Font:
+    """A font slot: the size and weight land, the family only if it is installed."""
+
+    target: str
+    size: int | None = None
+    weight: str | None = None
+    family: str | None = None
+    line: int = 0
+
+    @property
+    def slot(self) -> str:
+        return f"font:{self.target}"
+
+    def where(self) -> str:
+        return f"font {self.target}"
+
+    def with_family(self, family: str | None) -> "Font":
+        return Font(self.target, self.size, self.weight, family, self.line)
+
+    def describe(self) -> str:
+        bits = [self.target]
+        if self.size is not None:
+            bits.append(f"size {self.size}")
+        if self.weight:
+            bits.append(self.weight)
+        if self.family:
+            bits.append(self.family)
+        return " ".join(bits)
+
+
+@dataclass(frozen=True)
+class Asset:
+    """Something that has to exist on this machine, checked before it is used."""
+
+    kind: str
+    name: str
+    on_missing: str = "skip"
+    line: int = 0
+
+    def describe(self) -> str:
+        return f"{self.kind} {self.name}"
+
+    def where(self) -> str:
+        return f"{self.kind} {self.name}"
+
+
+@dataclass(frozen=True)
+class Wallpaper:
+    """A wallpaper the preset asks for: a generated one, or a file it names."""
+
+    kind: str
+    mode: str = "fill"
+    path: str | None = None
+    line: int = 0
+
+    def where(self) -> str:
+        return f"wallpaper {self.kind}"
+
+
+@dataclass(frozen=True)
 class Skip:
     """A change that will not land, and the sentence that says why.
 
@@ -212,6 +272,25 @@ class Adapter(Protocol):
         the key. A change it cannot place raises `PresetError`.
         """
 
+    def font_change(self, font: Font) -> Change | None:
+        """The change that sets one font slot, in this tool's own syntax.
+
+        The engine has already resolved the family: it is the family the preset
+        names when that family is installed, and None when it is not, which
+        means "keep the family the file has". Returning None means this tool has
+        no such slot, and the engine records it as skipped rather than guessing.
+        """
+
+    def asset_change(self, asset: Asset) -> Change | None:
+        """The change that applies an icon or cursor theme, or None.
+
+        Only asked after the gate says the theme is on this machine, so an
+        adapter never has to check installation itself.
+        """
+
+    def wallpaper_change(self, wallpaper: Wallpaper) -> Change | None:
+        """The change that sets this wallpaper, or None if this tool cannot."""
+
     def plan(self, changes: Sequence[Change]) -> Plan:
         """Turn these changes into edits. Reads files, writes nothing.
 
@@ -272,6 +351,15 @@ class AdapterBase:
             f"{self.id} serves {len(self.components)} components, so it has to say "
             f"which one {change.where()} belongs to"
         )
+
+    def font_change(self, font: Font) -> Change | None:
+        return None
+
+    def asset_change(self, asset: Asset) -> Change | None:
+        return None
+
+    def wallpaper_change(self, wallpaper: Wallpaper) -> Change | None:
+        return None
 
     def plan(self, changes: Sequence[Change]) -> Plan:  # pragma: no cover - interface
         raise NotImplementedError

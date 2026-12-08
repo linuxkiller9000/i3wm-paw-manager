@@ -43,7 +43,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .adapter import Change, PresetError
+from .adapter import Asset, Change, Font, PresetError, Wallpaper
 from .toml import Table, TomlError
 from .toml import parse as parse_tables
 
@@ -94,54 +94,6 @@ _ENTRIES = ("set", "font", "asset", "wallpaper")
 
 class DocumentError(PresetError):
     """The document cannot be a preset, and the message says which line."""
-
-
-@dataclass(frozen=True)
-class Font:
-    """A font slot: the size and weight land, the family only if it is installed."""
-
-    target: str
-    size: int | None = None
-    weight: str | None = None
-    family: str | None = None
-    line: int = 0
-
-    @property
-    def slot(self) -> str:
-        return f"font:{self.target}"
-
-    def describe(self) -> str:
-        bits = [self.target]
-        if self.size is not None:
-            bits.append(f"size {self.size}")
-        if self.weight:
-            bits.append(self.weight)
-        if self.family:
-            bits.append(self.family)
-        return " ".join(bits)
-
-
-@dataclass(frozen=True)
-class Asset:
-    """Something that has to exist on this machine, checked before it is used."""
-
-    kind: str
-    name: str
-    on_missing: str = "skip"
-    line: int = 0
-
-    def describe(self) -> str:
-        return f"{self.kind} {self.name}"
-
-
-@dataclass(frozen=True)
-class Wallpaper:
-    """A wallpaper the preset asks for: a generated one, or a file it names."""
-
-    kind: str
-    mode: str = "fill"
-    path: str | None = None
-    line: int = 0
 
 
 @dataclass

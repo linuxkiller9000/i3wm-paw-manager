@@ -91,6 +91,7 @@ class Review:
     steps: list[Step] = field(default_factory=list)
     ok: bool = True
     reason: str = ""
+    extra_skipped: list[Skip] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
@@ -98,7 +99,7 @@ class Review:
 
     @property
     def skipped(self) -> list[Skip]:
-        return [skip for plan in self.plans for skip in plan.skipped]
+        return self.extra_skipped + [skip for plan in self.plans for skip in plan.skipped]
 
     def table(self) -> str:
         """The coverage table: every component the preset touches, and the gaps."""
@@ -134,9 +135,13 @@ def _ordered(plans: Sequence[Plan]) -> list[Plan]:
     return sorted(plans, key=lambda plan: plan.adapter)
 
 
-def coverage(plans: Sequence[Plan]) -> list[Coverage]:
+def coverage(plans: Sequence[Plan], skipped: Sequence[Skip] = ()) -> list[Coverage]:
     """Group the plans' rows and skips by component, in the shared order."""
     found: dict[str, Coverage] = {}
+    for skip in skipped:
+        if not skip.component:
+            continue
+        found.setdefault(skip.component, Coverage(component=skip.component)).skipped.append(skip)
     for plan in _ordered(plans):
         touched = {row.component for row in plan.rows}
         touched |= {skip.component for skip in plan.skipped if skip.component}
@@ -150,8 +155,18 @@ def coverage(plans: Sequence[Plan]) -> list[Coverage]:
     return [found[name] for name in ORDER if name in found]
 
 
-def review(plans: Sequence[Plan], adapters: Mapping[str, Adapter]) -> Review:
-    """Check, validate and diff every plan. Writes nothing."""
+def review(
+    plans: Sequence[Plan],
+    adapters: Mapping[str, Adapter],
+    *,
+    skipped: Sequence[Skip] = (),
+) -> Review:
+    """Check, validate and diff every plan. Writes nothing.
+
+    ``skipped`` carries the entries that never reached an adapter (a component
+    left out, a tool with no adapter in this build), so the coverage table shows
+    them beside the ones an adapter itself could not place.
+    """
     ordered = _ordered(plans)
     result = Review(plans=ordered, coverage=[], diff="")
 
@@ -194,7 +209,8 @@ def review(plans: Sequence[Plan], adapters: Mapping[str, Adapter]) -> Review:
             return result
         result.steps.append(Step("validate", plan.adapter, True))
 
-    result.coverage = coverage(ordered)
+    result.coverage = coverage(ordered, skipped)
+    result.extra_skipped = list(skipped)
     result.diff = "\n".join(plan.diff() for plan in ordered if plan.diff())
     return result
 
