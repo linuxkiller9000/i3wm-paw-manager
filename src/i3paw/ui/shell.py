@@ -239,7 +239,15 @@ class MainWindow(QMainWindow):
             self._add_page("Polybar", self.polybar_bar_page)
             self.polybar_module_page = PolybarModulePage(self.polybar)
             self._add_page("Polybar modules", self.polybar_module_page)
-            self.polybar_pages = [self.polybar_bar_page, self.polybar_module_page]
+            from .polybar_includes_page import PolybarIncludesPage
+
+            self.polybar_includes_page = PolybarIncludesPage(self.polybar)
+            self._add_page("Polybar includes", self.polybar_includes_page)
+            self.polybar_pages = [
+                self.polybar_bar_page,
+                self.polybar_module_page,
+                self.polybar_includes_page,
+            ]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage

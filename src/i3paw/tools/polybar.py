@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .. import parsers
@@ -23,12 +23,31 @@ from ..config.paths import Discovery
 from ..config.state import FileState, capture
 from ..parsers.ini import IniDocument, KeyLine, RawLine, SectionLine, parse_ini
 from ..schema import modules as module_schema
-from ..schema import modules as module_schema
 from ..schema import polybar as schema
 from ..schema.model import BOOL, COLOR, ENUM, INT, validate as validate_setting
 from .i3 import Edit, Validation
 
 COLOUR_OK = ("#",)
+
+
+@dataclass(frozen=True)
+class Include:
+    """One include-file or include-directory directive, and what it resolved to.
+
+    ``loaded`` says whether the app is showing the files it points at. Discovery
+    follows the directives in the file it picked, so an include inside an
+    included file resolves here but is not loaded: the page says so instead of
+    pretending the config is complete.
+    """
+
+    source: Path  # the file the directive is written in
+    key: str  # include-file or include-directory
+    written: str  # the value as the file spells it
+    resolved: tuple[Path, ...]  # the files it points at, a directory expanded in order
+    missing: bool  # the target does not exist
+    sections: int  # [section] blocks the resolved files define
+    loaded: bool
+    cycle: bool = False
 
 
 def _pids() -> list[int]:
@@ -79,15 +98,32 @@ class PolybarSession:
 
     # -- loading ----------------------------------------------------------
     def load(self) -> None:
+        """Parse the primary file, then everything it includes, and so on.
+
+        polybar reads an included file as if the directive had been replaced by
+        its contents, and an included file may include more, so a session that
+        stops at the first level shows a config that is not the one polybar
+        reads. The queue is guarded against a file including itself, directly or
+        through another file, which polybar refuses to load at all.
+        """
         self.docs = {}
         self.states = {}
-        for path in self.paths:
+        queue = list(self.paths)
+        while queue:
+            path = queue.pop(0)
+            if path in self.docs:
+                continue
             try:
                 text = path.read_text(encoding="utf-8", errors="surrogateescape")
             except OSError:
                 continue
-            self.docs[path] = parse_ini(text, "polybar", inline_comments=True)
+            doc = parse_ini(text, "polybar", inline_comments=True)
+            self.docs[path] = doc
             self.states[path] = capture(path)
+            for key, value in _include_directives(doc):
+                resolved, _missing = _resolve_include(path, key, value)
+                queue.extend(child for child in resolved if child not in self.docs)
+        self.paths = list(self.docs)
 
     @property
     def primary(self) -> Path | None:
@@ -103,15 +139,100 @@ class PolybarSession:
         return self._doc(path).render()
 
     # -- reading ----------------------------------------------------------
+    def _ordered(self) -> list[Path]:
+        """The primary file first, then everything it includes, in load order."""
+        primary = self.primary
+        return ([primary] if primary in self.docs else []) + [
+            path for path in self.docs if path != primary
+        ]
+
+    def _doc_for(self, section: str) -> tuple[Path, IniDocument] | None:
+        """The file a section lives in: a module may be defined in an include."""
+        for path in self._ordered():
+            if section in self.docs[path].sections():
+                return path, self.docs[path]
+        return None
+
+    def _sections(self, prefix: str) -> list[str]:
+        out: list[str] = []
+        for path in self._ordered():
+            for name in self.docs[path].sections():
+                if name.startswith(prefix) and name not in out:
+                    out.append(name)
+        return out
+
     def bars(self) -> list[str]:
-        return [name for name in self._doc().sections() if name.startswith("bar/")]
+        return self._sections("bar/")
 
     def modules(self) -> list[str]:
-        return [name.split("/", 1)[1] for name in self._doc().sections() if name.startswith("module/")]
+        return [name.split("/", 1)[1] for name in self._sections("module/")]
+
+    def module_owner(self, name: str) -> Path | None:
+        """Which file defines [module/name], or None when no file does."""
+        hit = self._doc_for(f"module/{name}")
+        return hit[0] if hit else None
+
+    def bar_owner(self, name: str) -> Path | None:
+        hit = self._doc_for(f"bar/{name}")
+        return hit[0] if hit else None
 
     def raw(self, section: str, key: str) -> str | None:
-        found = [e for e in self._doc().entries() if e.section == section and e.key == key]
+        hit = self._doc_for(section)
+        if hit is None:
+            return None
+        found = [e for e in hit[1].entries() if e.section == section and e.key == key]
         return found[-1].value if found else None
+
+    # -- includes ---------------------------------------------------------
+    def includes(self) -> list[Include]:
+        """Every include directive in every file this session loaded."""
+        out: list[Include] = []
+        for path in self._ordered():
+            for entry in self.docs[path].entries():
+                if entry.key not in ("include-file", "include-directory"):
+                    continue
+                if not entry.value.strip():
+                    continue
+                out.append(self._include(path, entry.key, entry.value))
+        return out
+
+    def _include(self, source: Path, key: str, value: str) -> Include:
+        written = value.strip().strip('"')
+        resolved, missing = _resolve_include(source, key, value)
+        sections = 0
+        for path in resolved:
+            if path in self.docs:
+                sections += len(self.docs[path].sections())
+                continue
+            try:
+                text = path.read_text(encoding="utf-8", errors="surrogateescape")
+            except OSError:
+                continue
+            sections += len(parse_ini(text, "polybar", inline_comments=True).sections())
+        return Include(
+            source=source,
+            key=key,
+            written=written,
+            resolved=resolved,
+            missing=missing,
+            sections=sections,
+            loaded=bool(resolved) and all(path in self.docs for path in resolved),
+            cycle=source in resolved,
+        )
+
+    def unloaded_includes(self) -> list[Path]:
+        """Files an include points at that this session did not load.
+
+        polybar reads these, so a config whose includes are not loaded is not
+        the whole config. Discovery follows the primary file's directives only,
+        which is why this can be non-empty.
+        """
+        seen: list[Path] = []
+        for include in self.includes():
+            for path in include.resolved:
+                if path not in self.docs and path not in seen:
+                    seen.append(path)
+        return seen
 
     def source(self, setting, bar: str | None = None) -> str | None:
         """Which section the effective value is written in, following inherit."""
@@ -160,131 +281,12 @@ class PolybarSession:
         # include-file and include-directory are file-level keys polybar reads
         # wherever they appear, so a section can hold them without owning them.
         file_level = ("include-file", "include-directory")
-        return [
-            entry.key
-            for entry in self._doc().entries()
-            if entry.section == f"module/{name}"
-            and entry.key != "type"
-            and entry.key not in file_level
-            # The module's own keys, and the families it reads: menu-1-3 is a
-            # menu item, not a typo, even though no page lists that exact key.
-            and module_schema.setting_for(found, entry.key) is None
-            and not entry.key.endswith(cosmetic)
-        ]
-
-    def module_option_count(self, name: str) -> int:
-        """How many keys the section actually writes, its type aside."""
-        return len(
-            [
-                entry
-                for entry in self._doc().entries()
-                if entry.section == f"module/{name}" and entry.key != "type"
-            ]
-        )
-
-    def references(self, name: str) -> list[str]:
-        """The bars that name this module in one of their three lists."""
-        out: list[str] = []
-        for bar in self.bars():
-            for key in ("modules-left", "modules-center", "modules-right"):
-                if name in self.module_list(key, bar):
-                    out.append(f"[{bar}] {key}")
-        return out
-
-    def plan_add_module(self, name: str, type_value: str) -> Edit:
-        """A new [module/name] section holding just its type."""
-        found = module_schema.module_for(type_value)
-        if found is None:
-            raise ValueError(f"{type_value!r} is not a module type this app knows")
-        if name in self.modules():
-            raise ValueError(f"there is already a [module/{name}] section")
-        if not name.strip() or "/" in name:
-            raise ValueError("a module name cannot be empty or contain /")
-        doc = self._doc()
-        nodes = list(doc.nodes)
-        block = ["\n", f"[module/{name}]\n", f"type = {type_value}\n"]
-        nodes.append(RawLine("", "".join(block)))
-        after = IniDocument(doc.text, tuple(nodes), tool="polybar").render()
-        return Edit(self.primary, self.text(), after, f"a new [module/{name}]", self.states.get(self.primary))
-
-    def plan_remove_module(self, name: str) -> Edit:
-        """Drop a whole [module/name] section, refusing while a bar still names it."""
-        if name not in self.modules():
-            raise ValueError(f"there is no [module/{name}] section")
-        used = self.references(name)
-        if used:
-            raise ValueError(
-                f"[module/{name}] is still in {' and '.join(used)}; "
-                "take it out of the bar first, or the bar will not start"
-            )
-        doc = self._doc()
-        section = f"module/{name}"
-        nodes = list(doc.nodes)
-        start = _section_index(nodes, section)
-        end = len(nodes)
-        for index in range(start + 1, len(nodes)):
-            if isinstance(nodes[index], SectionLine):
-                end = index
-                break
-        # Take the blank line the section ended with as well, so removing a
-        # module does not leave a widening gap behind.
-        while end > start and isinstance(nodes[end - 1], RawLine) and nodes[end - 1].text.strip() == "":
-            end -= 1
-        kept = nodes[:start] + nodes[end:]
-        after = IniDocument(doc.text, tuple(kept), tool="polybar").render()
-        return Edit(self.primary, self.text(), after, f"no [module/{name}]", self.states.get(self.primary))
-
-    def plan_module_options(self, name: str, changes: dict[str, str]) -> Edit | None:
-        """Change options inside one [module/name] section."""
-        if name not in self.modules():
-            raise ValueError(f"there is no [module/{name}] section")
-        found = module_schema.module_for(self.module_type(name) or "")
-        if found is None:
-            raise ValueError(f"[module/{name}] has no type this app knows")
-        doc = self._doc()
-        for key, text in changes.items():
-            setting = module_schema.option(found, key)
-            if setting is None:
-                raise KeyError(f"{key} is not an option of {found.type}")
-            problem = validate_setting(setting, text)
-            if problem:
-                raise ValueError(problem)
-        nodes = list(doc.nodes)
-        section = f"module/{name}"
-        for key, text in changes.items():
-            nodes = _set_in_section(nodes, section, module_schema.option(found, key), text)
-        after = IniDocument(doc.text, tuple(nodes), tool="polybar").render()
-        edit = Edit(self.primary, self.text(), after,
-                    f"{len(changes)} option{'s' if len(changes) != 1 else ''} of [module/{name}]",
-                    self.states.get(self.primary))
-        return edit if edit.changed else None
-
-    # -- modules ----------------------------------------------------------
-    def module_type(self, name: str) -> str | None:
-        """The value of type = in [module/name]."""
-        return self.raw(f"module/{name}", "type")
-
-    def module_values(self, name: str) -> dict[str, str | None]:
-        """Every key written in [module/name], as the file spells it."""
-        found = module_schema.module_for(self.module_type(name) or "")
-        keys = found.keys if found else ()
-        return {key: self.raw(f"module/{name}", key) for key in keys}
-
-    def unknown_module_keys(self, name: str) -> list[str]:
-        """Keys in the section that the module's own documentation does not list."""
-        found = module_schema.module_for(self.module_type(name) or "")
-        if found is None:
+        hit = self._doc_for(f"module/{name}")
+        if hit is None:
             return []
-        # type is structural, and polybar reads <tag>-foreground, -background,
-        # -underline and -padding for any tag the module's format uses, so those
-        # are never unknown even when the documentation does not list them.
-        cosmetic = ("-foreground", "-background", "-underline", "-padding")
-        # include-file and include-directory are file-level keys polybar reads
-        # wherever they appear, so a section can hold them without owning them.
-        file_level = ("include-file", "include-directory")
         return [
             entry.key
-            for entry in self._doc().entries()
+            for entry in hit[1].entries()
             if entry.section == f"module/{name}"
             and entry.key != "type"
             and entry.key not in file_level
@@ -296,10 +298,13 @@ class PolybarSession:
 
     def module_option_count(self, name: str) -> int:
         """How many keys the section actually writes, its type aside."""
+        hit = self._doc_for(f"module/{name}")
+        if hit is None:
+            return 0
         return len(
             [
                 entry
-                for entry in self._doc().entries()
+                for entry in hit[1].entries()
                 if entry.section == f"module/{name}" and entry.key != "type"
             ]
         )
@@ -312,6 +317,61 @@ class PolybarSession:
                 if name in self.module_list(key, bar):
                     out.append(f"[{bar}] {key}")
         return out
+
+    def plan_add_include(self, key: str, written: str) -> Edit:
+        """One more include directive, at the end of the file being edited."""
+        if key not in ("include-file", "include-directory"):
+            raise ValueError(f"{key!r} is not an include directive")
+        value = written.strip().strip('"')
+        if not value:
+            raise ValueError("an include needs a path")
+        existing = _include_directives(self._doc())
+        if (key, value) in existing:
+            raise ValueError(f"the file already has {key} = {value}")
+        doc = self._doc()
+        nodes = list(doc.nodes)
+        if nodes and not (isinstance(nodes[-1], RawLine) and nodes[-1].text.endswith("\n")):
+            nodes.append(RawLine("", "\n"))
+        nodes.append(RawLine("", f"{key} = {value}\n"))
+        after = IniDocument(doc.text, tuple(nodes), tool="polybar").render()
+        return Edit(
+            self.primary,
+            self.text(),
+            after,
+            f"an include of {value}",
+            self.states.get(self.primary),
+        )
+
+    def plan_remove_include(self, include: Include) -> Edit:
+        """Drop one include directive, leaving the file it named alone."""
+        if include.cycle:
+            raise ValueError(
+                f"{include.source.name} includes itself; take that line out by hand, "
+                "because polybar will not load this config at all"
+            )
+        path = include.source
+        if path not in self.docs:
+            raise ValueError(f"{path.name} is not loaded, so its includes cannot be edited here")
+        doc = self.docs[path]
+        kept = [
+            node
+            for node in doc.nodes
+            if not (
+                isinstance(node, KeyLine)
+                and node.key == include.key
+                and node.value.strip().strip('"') == include.written
+            )
+        ]
+        if len(kept) == len(doc.nodes):
+            raise ValueError(f"{include.key} = {include.written} is not in {path.name}")
+        after = IniDocument(doc.text, tuple(kept), tool="polybar").render()
+        return Edit(
+            path,
+            self.text(path),
+            after,
+            f"no include of {include.written}",
+            self.states.get(path),
+        )
 
     def plan_add_module(self, name: str, type_value: str) -> Edit:
         """A new [module/name] section holding just its type."""
@@ -338,7 +398,7 @@ class PolybarSession:
                 f"[module/{name}] is still in {' and '.join(used)}; "
                 "take it out of the bar first, or the bar will not start"
             )
-        doc = self._doc()
+        path, doc = self._doc_for(f"module/{name}") or (self.primary, self._doc())
         nodes = list(doc.nodes)
         start = _section_index(nodes, f"module/{name}")
         end = len(nodes)
@@ -352,7 +412,7 @@ class PolybarSession:
             end -= 1
         kept = nodes[:start] + nodes[end:]
         after = IniDocument(doc.text, tuple(kept), tool="polybar").render()
-        return Edit(self.primary, self.text(), after, f"no [module/{name}]", self.states.get(self.primary))
+        return Edit(path, self.text(path), after, f"no [module/{name}]", self.states.get(path))
 
     def plan_module_options(self, name: str, changes: dict[str, str]) -> Edit | None:
         """Change options inside one [module/name] section."""
@@ -361,7 +421,7 @@ class PolybarSession:
         found = module_schema.module_for(self.module_type(name) or "")
         if found is None:
             raise ValueError(f"[module/{name}] has no type this app knows")
-        doc = self._doc()
+        path, doc = self._doc_for(f"module/{name}") or (self.primary, self._doc())
         for key, text in changes.items():
             setting = module_schema.option(found, key)
             if setting is None:
@@ -373,9 +433,9 @@ class PolybarSession:
         for key, text in changes.items():
             nodes = _set_in_section(nodes, f"module/{name}", module_schema.option(found, key), text)
         after = IniDocument(doc.text, tuple(nodes), tool="polybar").render()
-        edit = Edit(self.primary, self.text(), after,
+        edit = Edit(path, self.text(path), after,
                     f"{len(changes)} option{'s' if len(changes) != 1 else ''} of [module/{name}]",
-                    self.states.get(self.primary))
+                    self.states.get(path))
         return edit if edit.changed else None
 
     # -- planning ---------------------------------------------------------
@@ -497,6 +557,33 @@ class PolybarSession:
 def _require_bar(running) -> None:
     if not running():
         raise RuntimeError("polybar is not running after the restart, so the bar was put back")
+
+
+def _include_directives(doc: IniDocument) -> list[tuple[str, str]]:
+    """The include directives in a document, as (key, value) in file order."""
+    return [
+        (entry.key, entry.value)
+        for entry in doc.entries()
+        if entry.key in ("include-file", "include-directory") and entry.value.strip()
+    ]
+
+
+def _resolve_include(source: Path, key: str, value: str) -> tuple[tuple[Path, ...], bool]:
+    """What a directive points at, and whether the target was there.
+
+    A relative path is resolved against the file the directive is written in,
+    which is what polybar does; a directory is read once, in name order, and not
+    descended into.
+    """
+    written = value.strip().strip('"')
+    target = Path(os.path.expanduser(written))
+    if not target.is_absolute():
+        target = source.parent / target
+    if key == "include-file":
+        return ((target,) if target.is_file() else ()), not target.is_file()
+    if target.is_dir():
+        return tuple(child for child in sorted(target.iterdir()) if child.is_file()), False
+    return (), True
 
 
 def _section_index(nodes: list, section: str) -> int | None:
