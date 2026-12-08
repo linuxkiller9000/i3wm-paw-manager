@@ -4,23 +4,16 @@ Each module exposes ``parse(text)`` returning a document whose ``render()``
 reproduces the input byte for byte.
 """
 
-<<<<<<< HEAD
-from . import dunst, i3, picom, polybar, toml, xresources  # noqa: F401
-=======
-from . import dunst, i3, picom, polybar, rasi  # noqa: F401
->>>>>>> rasi: a parser for rofi's theme language that keeps every byte
+from . import dunst, i3, picom, polybar, rasi, toml, xresources  # noqa: F401
 
 PARSERS = {
     "i3": i3.parse,
     "picom": picom.parse,
     "polybar": polybar.parse,
     "dunst": dunst.parse,
-<<<<<<< HEAD
+    "rofi": rasi.parse,
     "alacritty": toml.parse,
     "xresources": xresources.parse,
-=======
-    "rofi": rasi.parse,
->>>>>>> rasi: a parser for rofi's theme language that keeps every byte
 }
 
 

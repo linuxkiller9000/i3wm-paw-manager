@@ -10,6 +10,7 @@ from ..tools.i3 import I3Session
 from ..tools.picom import PicomSession
 from ..tools.dunst import DunstSession
 from ..tools.polybar import PolybarSession
+from ..tools.rofi import RofiSession, discover_rofi
 
 
 def build(*, env: dict[str, str] | None = None, home: str | None = None):
@@ -55,6 +56,16 @@ def build_terminal(*, env: dict[str, str] | None = None, home: str | None = None
     return TerminalAdapter(env=env, home=home, guard=Guard(env=env, home=home))
 
 
+def build_rofi(*, env: dict[str, str] | None = None, home: str | None = None):
+    """The rofi session, when there is a config.rasi to edit."""
+    discovery = discover_rofi(
+        env=env, home=home, overrides=paths.load_overrides(env, home)
+    )
+    if not discovery.exists:
+        return None
+    return RofiSession(discovery, Guard(env=env, home=home), env=env, home=home)
+
+
 def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
@@ -70,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         polybar=build_polybar(),
         dunst=build_dunst(),
         terminal=build_terminal(),
+        rofi=build_rofi(),
     )
     window.show()
     return app.exec()

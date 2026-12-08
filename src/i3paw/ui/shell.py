@@ -124,7 +124,8 @@ class ReviewDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, session, guard=None, picom=None, polybar=None, dunst=None, terminal=None) -> None:
+    def __init__(self, session, guard=None, picom=None, polybar=None, dunst=None,
+                 terminal=None, rofi=None) -> None:
         super().__init__()
         self.session = session
         self.guard = guard
@@ -132,6 +133,7 @@ class MainWindow(QMainWindow):
         self.polybar = polybar
         self.dunst = dunst
         self.terminal = terminal
+        self.rofi = rofi
         self.setWindowTitle("i3paw")
         self.resize(1180, 760)
         if STYLE is not None:
@@ -169,6 +171,7 @@ class MainWindow(QMainWindow):
         self.polybar_pages: list[object] = []
         self.dunst_pages: list[object] = []
         self.terminal_pages: list[object] = []
+        self.rofi_pages: list[object] = []
         self._build_pages()
 
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -267,6 +270,13 @@ class MainWindow(QMainWindow):
             self.terminal_page = TerminalPage(self.terminal)
             self._add_page("Terminal", self.terminal_page)
             self.terminal_pages = [self.terminal_page]
+
+        if self.rofi is not None:
+            from .rofi_page import RofiPage
+
+            self.rofi_page = RofiPage(self.rofi)
+            self._add_page("Launcher", self.rofi_page)
+            self.rofi_pages = [self.rofi_page]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -306,6 +316,7 @@ class MainWindow(QMainWindow):
             (self.dunst_pages, self.dunst),
             (self.terminal_pages, self.terminal),
             (self.picom_pages, self.picom),
+            (self.rofi_pages, self.rofi),
         ):
             if page in pages and session is not None:
                 files = getattr(session, "files", None)
@@ -396,7 +407,7 @@ class MainWindow(QMainWindow):
                 continue
             if page in self.dunst_pages:
                 continue
-            if page in self.terminal_pages:
+            if page in self.terminal_pages or page in self.rofi_pages:
                 continue
             if hasattr(page, "changes"):
                 changes.update(page.changes())
@@ -447,6 +458,7 @@ class MainWindow(QMainWindow):
             + polybar_edits
             + dunst_edits
             + self._plan_terminal()
+            + self._plan_rofi()
         )
 
     def _plan_terminal(self) -> list:
@@ -498,6 +510,13 @@ class MainWindow(QMainWindow):
                 f"both {names} have staged changes, and both write dunstrc and its "
                 "drop-ins. Apply one of them before staging the other."
             )
+        return staged[0].plan() if staged else []
+
+    def _plan_rofi(self) -> list:
+        """What the launcher page has staged: its own files, and no reload."""
+        if self.rofi is None or not self.rofi_pages:
+            return []
+        staged = [page for page in self.rofi_pages if page.is_staged()]
         return staged[0].plan() if staged else []
 
     def _plan_picom(self) -> list:
@@ -573,6 +592,10 @@ class MainWindow(QMainWindow):
             files = {str(path) for path in self.terminal.paths}
             if {str(edit.path) for edit in edits} <= files:
                 return self.terminal
+        if self.rofi is not None and edits:
+            files = {str(path) for path in self.rofi.files()}
+            if {str(edit.path) for edit in edits} <= files:
+                return self.rofi
         return self.session
 
     def reload(self, quiet: bool = False) -> None:
@@ -584,6 +607,8 @@ class MainWindow(QMainWindow):
         if self.dunst is not None:
             self.dunst.load()
         self._reload_terminal()
+        if self.rofi is not None:
+            self.rofi.load()
         while self.stack.count():
             widget = self.stack.widget(0)
             self.stack.removeWidget(widget)
@@ -593,6 +618,7 @@ class MainWindow(QMainWindow):
         self.polybar_pages = []
         self.dunst_pages = []
         self.terminal_pages = []
+        self.rofi_pages = []
         self.sidebar.clear()
         self._build_pages()
         self.sidebar.setCurrentRow(0)
