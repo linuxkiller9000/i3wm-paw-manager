@@ -63,6 +63,12 @@ VERSION_FLAG = {
     "scrot": "--version",
     "feh": "--version",
     "xterm": "-version",
+    "uxterm": None,
+    # A wrapper script: asking it for a version needs a display it does not have
+    # yet, so its presence is the whole question.
+    "x-terminal-emulator": None,
+    "alacritty": "--version",
+    "foot": "--version",
     "xdotool": "--version",
     "xwininfo": None,
     "Xvfb": None,
@@ -264,7 +270,13 @@ def detect(
     runner=_run,
 ) -> Detection:
     """Probe the machine once, for the families and themes a candidate names."""
-    tools = {name: probe_tool(name, which=which) for name in VERSION_FLAG}
+    # The terminals are probed too: the loop below asked whether a terminal was
+    # present and got "no" for all five, because only VERSION_FLAG's names were
+    # ever looked up, and none of the alternatives was among them.
+    wanted = tuple(VERSION_FLAG) + tuple(
+        name for name in required_terminals() if name not in VERSION_FLAG
+    )
+    tools = {name: probe_tool(name, which=which) for name in wanted}
     found = Detection(tools=tools, gtk_version=gtk_version(runner=runner))
     for name in required_terminals():
         if found.has(name):
