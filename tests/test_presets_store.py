@@ -109,7 +109,7 @@ def test_a_shipped_look_that_is_not_a_look_is_refused_with_its_line(tmp_path):
 def test_saving_a_setup_writes_it_where_the_app_reads_setups(tmp_path):
     folder = tmp_path / "saved"
     preset = parse(LOOK)
-    path = store.save(preset, folder=folder)
+    path = store.save(preset, folder=folder, shipped_folder=tmp_path / "shipped")
     assert path.name == "catppuccin-mocha.toml"
     looks = store.saved_looks(folder=folder)
     assert [look.id for look in looks] == ["catppuccin-mocha"]

@@ -30,6 +30,7 @@ from ..schema.i3 import GROUPS
 from .bar_page import BarPage
 from .colours_page import ColoursPage
 from .extras import owner_for, plan_extras
+from .presets_page import add_page as add_presets_page
 from .keys_page import KeysPage
 from .modes_page import ModesPage
 from .settings_page import GroupPage
@@ -308,6 +309,7 @@ class MainWindow(QMainWindow):
         from .extras import add_pages
 
         add_pages(self)
+        add_presets_page(self)
         self._update_path(self.sidebar.currentRow())
 
     # -- the path in the header -------------------------------------------
