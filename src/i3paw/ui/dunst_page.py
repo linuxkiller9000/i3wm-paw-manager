@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..config import daemons
 from ..schema import dunst as schema
 from ..tools.dunst import unquote
 from .editors import SettingRow
@@ -28,9 +29,10 @@ class DunstPage(QWidget):
 
     edited = Signal()
 
-    def __init__(self, session, parent: QWidget | None = None) -> None:
+    def __init__(self, session, parent: QWidget | None = None, daemon_summary=None) -> None:
         super().__init__(parent)
         self.session = session
+        self.daemon_summary = daemon_summary or daemons.summary
         self.rows: dict[tuple[str, str], SettingRow] = {}
 
         outer = QVBoxLayout(self)
@@ -45,6 +47,11 @@ class DunstPage(QWidget):
         self.blurb.setObjectName("pageBlurb")
         self.blurb.setWordWrap(True)
         outer.addWidget(self.blurb)
+
+        self.daemon_note = QLabel("")
+        self.daemon_note.setObjectName("pageBlurb")
+        self.daemon_note.setWordWrap(True)
+        outer.addWidget(self.daemon_note)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -88,6 +95,8 @@ class DunstPage(QWidget):
                 "dunst reads only in [global].",
             )
         self._group("Experimental", "experimental", schema.EXPERIMENTAL)
+        self.daemon_note.setText(self.daemon_summary())
+        self.daemon_note.setVisible(bool(self.daemon_note.text()))
         self._note_unknown()
         self.column.addStretch(1)
         self._note_staged()

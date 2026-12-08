@@ -88,3 +88,16 @@ def test_the_page_says_which_settings_are_staged(qapp, tmp_path):
     row.control.setValue(6)  # a length is a spin box
     row._emit()
     assert "global gap_size" in page.status.text()
+
+
+def test_the_page_says_when_dunst_is_not_the_daemon_running(qapp, tmp_path):
+    note = "dunst is not running; mako is."
+    page = DunstPage(session(tmp_path), daemon_summary=lambda: note)
+    assert page.daemon_note.text() == note
+    assert not page.daemon_note.isHidden(), "the page has no window, so this is the check"
+
+
+def test_the_page_says_nothing_when_dunst_is_running(qapp, tmp_path):
+    page = DunstPage(session(tmp_path), daemon_summary=lambda: "")
+    assert page.daemon_note.text() == ""
+    assert page.daemon_note.isHidden()
