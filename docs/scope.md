@@ -1,0 +1,74 @@
+# Scope: what this app manages, and the answers it was built on
+
+The answers given when the plan was accepted, written down so a later page, a
+preset or a detector can be checked against them instead of against memory.
+Where a decision is a limit, the limit is stated as a limit.
+
+## The platform
+
+X11 and i3. Everything the app edits is one of four configs: the i3 config,
+`picom.conf`, the polybar config and `dunstrc`.
+
+niri is not in scope at all: no page, no detection, no note about it.
+
+## The applications that matter
+
+foot, alacritty, thunar, yazi, zen, firefox, telegram, vscode, lutris, steam.
+These are the programs a key binding, a launch or a bar module is likely to name,
+and the ones a detection check is worth writing for.
+
+## Terminals
+
+foot and alacritty first, because those are the two in daily use. Other terminals
+are recognised, but nothing is prioritised over these two.
+
+## GTK
+
+He runs xfce and thunar, so GTK matters there; he is not a GNOME user. The app
+supports what GTK can honestly support: keys a GTK settings file really holds and
+thunar's own config. Everything else is detected and reported rather than
+written, and libadwaita is not worth days of work. A setting the app cannot write
+honestly is reported as unsupported, never faked with a line nothing reads.
+
+## Fonts
+
+Inter for the interface, JetBrains Mono for monospace. Families are applied only
+when they are installed: if a family is missing, the setting is left as it is and
+the missing family is reported. No silent substitution: nothing falls back to
+another family and says nothing about it.
+
+## Qt
+
+Out of initial scope. Nothing outside the app's own managed configs is touched
+for Qt: no `qt5ct` or `qt6ct` config, no environment files, no stylesheet aimed at
+other applications.
+
+## The lightweight preset
+
+May change module update intervals. The intervals it picks are sensible ones,
+never removing a module or a piece of functionality, and the dialog names every
+interval it changes.
+
+## Gruvbox
+
+Dark, with faded accents: the muted accents, not the saturated ones.
+
+## Removal
+
+The standing rule is: do not remove anything from the app. The reading the app is
+built to is that the rule is about its capabilities, not about a delete he clicks
+himself. So Remove exists for a rule, a module or a binding, and only behind a
+confirmation that names what goes and says the previous file is kept as `.bak`.
+Nothing removes itself, and nothing removes a setting he did not point at.
+
+## Ground rules for every write
+
+- No test and no development run touches a real config: the suite works on
+  fixture copies and fails if a real file moves.
+- A write keeps the previous file as `.bak`, and the app's own history is a local
+  git repository it commits to.
+- A change goes to the file that decides the value, not to the first file that
+  mentions the key.
+- Values keep their quotes and spacing as the file spelled them.
+- What a tool cannot check is said plainly: picom has no dry-run, polybar and
+  dunst have no validator, so the app says what its own check covers.
