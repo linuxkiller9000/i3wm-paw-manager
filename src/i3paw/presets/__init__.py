@@ -19,20 +19,42 @@ from .adapter import (
     Written,
 )
 from .components import COMPONENTS, Component, known, label, names
+from .document import (
+    ASSET_KINDS,
+    FONT_TARGETS,
+    TOOLS,
+    Asset,
+    DocumentError,
+    Font,
+    Preset,
+    Wallpaper,
+    load,
+    parse,
+)
 
 __all__ = [
     "Adapter",
     "AdapterBase",
     "Availability",
     "Change",
+    "ASSET_KINDS",
     "COMPONENTS",
     "Component",
+    "FONT_TARGETS",
+    "TOOLS",
+    "Asset",
+    "DocumentError",
+    "Font",
     "Plan",
+    "Preset",
     "PresetError",
     "Row",
     "Skip",
+    "Wallpaper",
     "Written",
     "known",
     "label",
+    "load",
     "names",
+    "parse",
 ]
