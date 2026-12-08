@@ -15,7 +15,7 @@ from ...schema import bar as bar_schema
 from ...schema import i3 as schema
 from ...schema.model import COLOR, STRING, Setting, validate
 from ...tools import i3 as i3tool
-from ..adapter import Change, Font, Plan, PresetError, Row
+from ..adapter import Change, Font, Plan, PresetError, Row, Skip
 from .base import FileAdapter
 
 # The colours, by the name i3 gives them: "client.focused" for a window class,
@@ -113,6 +113,13 @@ class I3Adapter(FileAdapter):
             setting = setting_for(change.key)
             if setting is None:
                 raise PresetError(f"{change.where()}: i3 does not read {change.key}")
+            if setting.block == ("bar", "colors") and not self._has_bar_colours():
+                # i3 only reads a bar colour inside a colors { } section, and
+                # writing one anywhere else is a config i3 refuses to parse.
+                plan.skipped.append(
+                    Skip(change, "the bar block has no colors section to write this in", "i3")
+                )
+                continue
             problem = validate(setting, change.value)
             if problem:
                 raise PresetError(f"{change.where()}: {problem}")
@@ -123,6 +130,14 @@ class I3Adapter(FileAdapter):
             )
         plan.edits = self.session.plan_mixed(settings=items)
         return plan
+
+    def _has_bar_colours(self) -> bool:
+        """Whether any bar block in this config has a colors { } section."""
+        for doc in self.session.docs.values():
+            for entry in doc.entries():
+                if tuple(entry.block)[:2] == ("bar", "colors"):
+                    return True
+        return False
 
     @staticmethod
     def _note(setting: Setting) -> str:

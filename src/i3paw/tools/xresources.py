@@ -341,7 +341,11 @@ class XresourcesSession:
                 problem = validate_setting(setting, entry.value)
                 if problem:
                     raise ValueError(problem)
-            with tempfile.NamedTemporaryFile("wb", suffix=".Xresources", delete=False) as handle:
+            # cpp resolves #include relative to the file, so the probe is written
+            # beside the real one rather than in /tmp.
+            with tempfile.NamedTemporaryFile(
+                "wb", suffix=".Xresources", delete=False, dir=str(edit.path.parent)
+            ) as handle:
                 handle.write(data)
                 probe = Path(handle.name)
             try:

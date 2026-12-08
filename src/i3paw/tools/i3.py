@@ -77,6 +77,20 @@ def _rename_in_text(text: str, old: str, new: str) -> str:
     return _re.sub(_re.escape(old) + r"(?![A-Za-z0-9_])", new, text)
 
 
+def _args_for(setting: Setting, value: str) -> str:
+    """The text i3 wants after the key.
+
+    Inside a block i3 takes a bare number: ``height 34``, not ``height 34 px``.
+    The unit a schema carries belongs in the label, and writing it into a bar
+    block produces a config i3 refuses to parse at that line.
+    """
+    text = args_for(setting, value)
+    # i3 bar height is a bare number; tray_padding and the rest do take " px".
+    if setting.block == ("bar",) and setting.name == "height" and text.endswith(" px"):
+        return text[:-3].rstrip()
+    return text
+
+
 def setting_key(setting: Setting) -> str:
     return f"{setting.name}:{setting.subkey}" if setting.subkey else setting.name
 
@@ -176,7 +190,7 @@ class I3Session:
             error = validate(setting, value)
             if error:
                 raise ValueError(error)
-            args = args_for(setting, value)
+            args = _args_for(setting, value)
             found = self.locations(setting)
             if found:
                 path, entry = found[-1]
@@ -281,8 +295,16 @@ class I3Session:
                 if e.key == "set"
             ]
             text = "\n".join(sets + [text])
+        # The probe is written beside the config it stands in for, because i3
+        # resolves ``include`` relative to the including file: a probe in /tmp
+        # fails on every include the real config relies on.
         handle = tempfile.NamedTemporaryFile(
-            "w", suffix=".i3probe", prefix="i3paw-", delete=False, encoding="utf-8"
+            "w",
+            suffix=".i3probe",
+            prefix="i3paw-",
+            dir=str(self.primary.parent) if self.primary else None,
+            delete=False,
+            encoding="utf-8",
         )
         handle.write(text)
         handle.close()
@@ -515,7 +537,7 @@ class I3Session:
             error = validate(setting, value)
             if error:
                 raise ValueError(error)
-            text = args_for(setting, value)
+            text = _args_for(setting, value)
             found = self.locations(setting)
             if found:
                 path, entry = found[-1]
@@ -589,7 +611,7 @@ class I3Session:
         error = validate(setting, value)
         if error:
             raise ValueError(error)
-        text = args_for(setting, value)
+        text = _args_for(setting, value)
         found = self.locations(setting)
         if found:
             path, entry = found[-1]
