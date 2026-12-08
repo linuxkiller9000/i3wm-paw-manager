@@ -1,6 +1,7 @@
 {
   "annotations": [
     "dunst: [global] frame_color is not a key dunst reads in this section",
+    "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
     "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
     "missing: rofi is not installed, so the picture has no launcher",
     "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
@@ -9,7 +10,6 @@
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
     "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
-    "dunst 1.5.0 predates the origin setting, so the notification is not where this candidate puts it: it is drawn across the top instead",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
     "captured with scrot; the backdrop was set with xsetroot"
   ],
@@ -26,7 +26,7 @@
     "system": "Linux"
   },
   "image": "plain.png",
-  "image_sha256": "6237af62924e6957aa7df7394bb9e86ca53e09af114428050599b9b983df9aea",
+  "image_sha256": "013b12ba5c0e2c1cb66dfd5ebf66a9d62c365d4d185c0cd552065b857dd0b25e",
   "image_size": [
     1920,
     1342
@@ -41,8 +41,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:24:32+02:00",
-  "renderer_source_sha256": "a8b612c33cdd9cf36bf68c493c722ca1a0f9ecb861e44ba9c34d5c82d58fe219",
+  "rendered_at": "2026-12-08T14:47:51+02:00",
+  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -51,16 +51,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 45.89397800009465,
-    "dbus_ms": 40.26588599981551,
-    "dunst_ms": 6.470742000146856,
-    "i3_ms": 45.52025800012416,
-    "picom_ms": 44.100726999658946,
-    "polybar_ms": 46.906378000130644,
+    "capture_ms": 50.39841900003239,
+    "dbus_ms": 0.08039099998313759,
+    "dunst_ms": 5.49996199998759,
+    "i3_ms": 46.96752800003878,
+    "picom_ms": 44.292997000013656,
+    "polybar_ms": 46.22980800002097,
     "strip_px": 262.0,
-    "total": 1989.528595000138,
-    "windows_ms": 168.42633499982185,
-    "xvfb_ms": 46.184387000266724
+    "total": 1885.6547949999936,
+    "windows_ms": 166.345653999997,
+    "xvfb_ms": 46.27422800001568
   },
   "tools": {
     "Xvfb": "installed",

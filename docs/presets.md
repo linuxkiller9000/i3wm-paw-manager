@@ -305,7 +305,8 @@ themes its permissions allow, and a Qt application needs a matching style.
 A look's preview is rendered, never drawn, and `docs/preview.md` says what a
 preview can and cannot show: this look on a standard layout, not his desktop, no
 GL in the sandbox so blur and fading are configured but not visible, dunst 1.5
-drawing the notification across the top. Two renders are never compared byte for
+having no origin setting, so the render puts the notification bottom-right with
+an X11 geometry string rather than letting it cover the bar. Two renders are never compared byte for
 byte; the sidecar beside each picture carries the candidate hash, the image hash,
 the renderer version, the tool versions and the reasons two renders differ.
 

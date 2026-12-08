@@ -1,21 +1,25 @@
 {
   "annotations": [
-    "picom's own check could not run before the render (Failed to load a swap control extension.); the render below is the real check",
+    "picom's own check could not run before the render (Invalid backend: glx); the render below is the real check",
     "dunst: [global] frame_color is not a key dunst reads in this section",
-    "rofi is drawn with this candidate's theme",
+    "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
+    "picom exited: [ 12/08/26 14:47:39.508 main FATAL ERROR ] Failed to create new session.",
+    "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
+    "missing: rofi is not installed, so the picture has no launcher",
+    "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
+    "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked",
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
     "fading, blur are configured but a still cannot show them",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
     "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
-    "dunst 1.5.0 predates the origin setting, so the notification is not where this candidate puts it: it is drawn across the top instead",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
-    "captured with scrot; the backdrop was set with feh"
+    "captured with scrot; the backdrop was set with xsetroot"
   ],
   "candidate": "mocha",
   "candidate_sha256": "6148f0c77020c1ea0f2a5f93d7f0aa6f8a64b27f01a096697536628950d2b8c3",
-  "font_set_sha256": "b3bbc7f044a8102b8c4f0236aafdaaa33fc91b7405ab31a67684faf8bb4d5f62",
+  "font_set_sha256": "a8dd0b7f92ef9ab2ed349735789be2f1286d93727c52d28e3d8f4d4babaf8a59",
   "fonts": {
-    "Inter": "Inter"
+    "Inter": "not installed; fc-match says DejaVu Sans"
   },
   "host": {
     "machine": "x86_64",
@@ -23,10 +27,10 @@
     "system": "Linux"
   },
   "image": "mocha.png",
-  "image_sha256": "19c6ddb21dd147fa278a60b9ef8891f3e5fbc5f74903b068991766f4eb4ee82a",
+  "image_sha256": "e43326d4ee96175563bd07f5187d9c326843b02bf7144054ef26893c3a91cb45",
   "image_size": [
     1920,
-    1306
+    1360
   ],
   "nondeterminism": [
     "the bar's date module prints the current date and time",
@@ -38,8 +42,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T13:55:11+02:00",
-  "renderer_source_sha256": "c435a36cf6688fa012bb02875537b9f290348e230cb766dcf88d0fb1c32f7240",
+  "rendered_at": "2026-12-08T14:47:41+02:00",
+  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -48,28 +52,28 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 166.5852610001366,
-    "dbus_ms": 40.26523300012741,
-    "dunst_ms": 8.952070000077583,
-    "i3_ms": 71.38372899999013,
-    "picom_ms": 51.302687000088554,
-    "polybar_ms": 109.08672499999739,
-    "strip_px": 226.0,
-    "total": 3897.016960999963,
-    "windows_ms": 1444.3655380000564,
-    "xvfb_ms": 42.59784600003513
+    "capture_ms": 46.0017170000242,
+    "dbus_ms": 40.30382599995619,
+    "dunst_ms": 5.7816129999537225,
+    "i3_ms": 45.65625799995132,
+    "picom_ms": 46.91520799997306,
+    "polybar_ms": 47.951888000000054,
+    "strip_px": 280.0,
+    "total": 2039.7684839999783,
+    "windows_ms": 202.09906700000602,
+    "xvfb_ms": 28.070741000021826
   },
   "tools": {
     "Xvfb": "installed",
     "capture": "scrot",
     "dunst": "Dunst - A customizable and lightweight notification-daemon 1.5.0 (2020-07-23)",
     "gtk": "3.24.33-1ubuntu2.2",
-    "i3": "i3 version 4.22 (2023-01-02) \u00a9 2009 Michael Stapelberg and contributors",
-    "picom": "v9",
-    "polybar": "polybar 3.5.7",
-    "rofi": "Version: 1.7.1",
+    "i3": "i3 version 4.24 (2024-11-06) \u00a9 2009 Michael Stapelberg and contributors",
+    "picom": "v13 (https://github.com/yshui/picom.git revision 244c795)",
+    "polybar": "polybar 3.5.5",
+    "rofi": "missing",
     "scrot": "scrot version 1.7",
-    "wallpaper setter": "feh",
+    "wallpaper setter": "xsetroot",
     "xdotool": "xdotool version 3.20160805.1"
   }
 }
