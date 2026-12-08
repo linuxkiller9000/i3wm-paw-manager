@@ -12,9 +12,10 @@ coverage table. Nothing here writes on its own.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -37,6 +38,21 @@ from ..presets.components import label as component_label
 from ..presets.engine import Outcome, build
 from ..presets.transaction import Review, apply, review
 from ..render import previews_root
+
+class PreviewLabel(QLabel):
+    """The picture, which opens at full size when clicked.
+
+    At the column's width the render's own annotation strip is unreadable, and
+    the strip is the honest part of the picture, so the label says it can be
+    opened and a click does that.
+    """
+
+    clicked = Signal()
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt's name
+        self.clicked.emit()
+        super().mousePressEvent(event)
+
 
 NOTE = (
     "A look is not an undo. It sets the keys it names and leaves every other key "
@@ -161,14 +177,23 @@ class PresetsPage(QWidget):
         self.status.setWordWrap(True)
         side.addWidget(self.status)
 
-        self.preview = QLabel("")
+        self.preview = PreviewLabel("")
         self.preview.setObjectName("lookPreview")
         self.preview.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.preview.setToolTip("Click for the picture at full size")
+        self.preview.clicked.connect(self.open_preview)
         side.addWidget(self.preview)
         self.preview_note = QLabel("")
         self.preview_note.setObjectName("pageBlurb")
         self.preview_note.setWordWrap(True)
         side.addWidget(self.preview_note)
+        # The strip's lines again, as text: the limits have to be readable
+        # without opening anything, and selectable so they can be quoted.
+        self.preview_limits = QLabel("")
+        self.preview_limits.setObjectName("pageBlurb")
+        self.preview_limits.setWordWrap(True)
+        self.preview_limits.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        side.addWidget(self.preview_limits)
         # Without this the column spreads its widgets over the whole height and
         # the description, the summary and the buttons float apart.
         side.addStretch(1)
@@ -260,14 +285,47 @@ class PresetsPage(QWidget):
         if not picture.exists():
             self.preview.setPixmap(QPixmap())
             self.preview_note.setText("No preview has been rendered for this look yet.")
+            self.preview_limits.setText("")
+            self._preview_path = None
             return
+        self._preview_path = picture
         pixmap = QPixmap(str(picture))
         width = max(360, min(560, self.width() - 380))
         self.preview.setPixmap(pixmap.scaledToWidth(width, Qt.SmoothTransformation))
         self.preview_note.setText(
             "This look on a standard layout, not your desktop: one screen, the renderer's "
-            "own sample windows, and the bar and notifier only where this machine can run them."
+            "own sample windows, and the bar and notifier only where this machine can run them. "
+            "Click the picture for it at full size."
         )
+        sidecar = previews_root() / "renders" / f"{look.id}.json"
+        lines: list[str] = []
+        if sidecar.exists():
+            try:
+                lines = list(json.loads(sidecar.read_text(encoding="utf-8")).get("annotations", ()))
+            except (OSError, ValueError):
+                lines = []
+        self.preview_limits.setText("\n".join(lines))
+
+    def open_preview(self) -> None:
+        """The picture at its real size, in a window that scrolls."""
+        path = getattr(self, "_preview_path", None)
+        if path is None or not path.exists():
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Preview at full size")
+        outer = QVBoxLayout(dialog)
+        area = QScrollArea(dialog)
+        area.setWidgetResizable(True)
+        picture = QLabel()
+        picture.setPixmap(QPixmap(str(path)))
+        area.setWidget(picture)
+        outer.addWidget(area)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        outer.addWidget(buttons)
+        dialog.resize(1200, 800)
+        dialog.exec()
 
     # -- leaving components out -------------------------------------------
     def _clear_components(self) -> None:

@@ -1,16 +1,15 @@
 {
   "annotations": [
     "dunst: [global] frame_color is not a key dunst reads in this section",
-    "missing: picom is not installed, so there are no shadows, no rounded corners and no transparency in this picture",
     "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
-    "missing: polybar is not installed, so the picture has no bar",
-    "missing: dunst is not installed, so the picture has no notification",
     "missing: rofi is not installed, so the picture has no launcher",
     "missing font: Inter is not installed; fc-match would draw DejaVu Sans instead",
     "missing font: JetBrains Mono is not installed; fc-match would draw DejaVu Sans instead",
     "no GTK3 window in the picture: gtk3-widget-factory is not installed, so the GTK half of a look is unchecked",
     "no GTK4 or libadwaita window in the picture: none is installed to put there",
+    "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
     "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
+    "dunst 1.5.0 predates the origin setting, so the notification is not where this candidate puts it: it is drawn across the top instead",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
     "captured with scrot; the backdrop was set with xsetroot"
   ],
@@ -27,10 +26,10 @@
     "system": "Linux"
   },
   "image": "plain.png",
-  "image_sha256": "ef1f1cc4dada05cbc00d3b128f46487b79227286b74c22e0b92607ea96a80f18",
+  "image_sha256": "6237af62924e6957aa7df7394bb9e86ca53e09af114428050599b9b983df9aea",
   "image_size": [
     1920,
-    1360
+    1342
   ],
   "nondeterminism": [
     "the bar's date module prints the current date and time",
@@ -42,7 +41,7 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:15:52+02:00",
+  "rendered_at": "2026-12-08T14:24:32+02:00",
   "renderer_source_sha256": "a8b612c33cdd9cf36bf68c493c722ca1a0f9ecb861e44ba9c34d5c82d58fe219",
   "renderer_version": "1",
   "schema": 1,
@@ -52,22 +51,25 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 48.041629000181274,
-    "dbus_ms": 40.189465999901586,
-    "i3_ms": 46.56446799981495,
-    "strip_px": 280.0,
-    "total": 1583.0198789999486,
-    "windows_ms": 133.702882000307,
-    "xvfb_ms": 26.32882999978392
+    "capture_ms": 45.89397800009465,
+    "dbus_ms": 40.26588599981551,
+    "dunst_ms": 6.470742000146856,
+    "i3_ms": 45.52025800012416,
+    "picom_ms": 44.100726999658946,
+    "polybar_ms": 46.906378000130644,
+    "strip_px": 262.0,
+    "total": 1989.528595000138,
+    "windows_ms": 168.42633499982185,
+    "xvfb_ms": 46.184387000266724
   },
   "tools": {
     "Xvfb": "installed",
     "capture": "scrot",
-    "dunst": "missing",
+    "dunst": "Dunst - A customizable and lightweight notification-daemon 1.5.0 (2020-07-23)",
     "gtk": "3.24.33-1ubuntu2.2",
     "i3": "i3 version 4.24 (2024-11-06) \u00a9 2009 Michael Stapelberg and contributors",
-    "picom": "missing",
-    "polybar": "missing",
+    "picom": "v13 (https://github.com/yshui/picom.git revision 244c795)",
+    "polybar": "polybar 3.5.5",
     "rofi": "missing",
     "scrot": "scrot version 1.7",
     "wallpaper setter": "xsetroot",
