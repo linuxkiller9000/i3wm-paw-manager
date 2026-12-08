@@ -114,6 +114,10 @@ class AppearancePage(QWidget):
             self.daemon_note.setText(self._daemon_text())
             self.daemon_note.setVisible(bool(self.daemon_note.text()))
             self._note_limits()
+            # Without a stretch the note is the only thing in the column, so the
+            # layout hands it the whole height and the text is drawn in the
+            # middle of it, which reads as a page with a hole in it.
+            self.column.addStretch(1)
             self._note_staged()
             return
         self.blurb.setText(
