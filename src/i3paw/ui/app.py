@@ -48,6 +48,13 @@ def build_dunst(*, env: dict[str, str] | None = None, home: str | None = None):
     return DunstSession(discovery, Guard(env=env, home=home))
 
 
+def build_terminal(*, env: dict[str, str] | None = None, home: str | None = None):
+    """The terminal adapter: alacritty first, then the X resources channel."""
+    from ..presets.terminal_adapter import TerminalAdapter
+
+    return TerminalAdapter(env=env, home=home, guard=Guard(env=env, home=home))
+
+
 def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
@@ -62,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         picom=build_picom(),
         polybar=build_polybar(),
         dunst=build_dunst(),
+        terminal=build_terminal(),
     )
     window.show()
     return app.exec()

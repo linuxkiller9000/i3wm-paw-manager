@@ -124,13 +124,14 @@ class ReviewDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, session, guard=None, picom=None, polybar=None, dunst=None) -> None:
+    def __init__(self, session, guard=None, picom=None, polybar=None, dunst=None, terminal=None) -> None:
         super().__init__()
         self.session = session
         self.guard = guard
         self.picom = picom
         self.polybar = polybar
         self.dunst = dunst
+        self.terminal = terminal
         self.setWindowTitle("i3paw")
         self.resize(1180, 760)
         if STYLE is not None:
@@ -167,6 +168,7 @@ class MainWindow(QMainWindow):
         self.picom_pages: list[object] = []
         self.polybar_pages: list[object] = []
         self.dunst_pages: list[object] = []
+        self.terminal_pages: list[object] = []
         self._build_pages()
 
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -259,6 +261,12 @@ class MainWindow(QMainWindow):
             self.dunst_rules_page = DunstRulesPage(self.dunst)
             self._add_page("Notification rules", self.dunst_rules_page)
             self.dunst_pages = [self.dunst_page, self.dunst_rules_page]
+        if self.terminal is not None:
+            from .terminal_page import TerminalPage
+
+            self.terminal_page = TerminalPage(self.terminal)
+            self._add_page("Terminal", self.terminal_page)
+            self.terminal_pages = [self.terminal_page]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -296,6 +304,7 @@ class MainWindow(QMainWindow):
         for pages, session in (
             (self.polybar_pages, self.polybar),
             (self.dunst_pages, self.dunst),
+            (self.terminal_pages, self.terminal),
             (self.picom_pages, self.picom),
         ):
             if page in pages and session is not None:
@@ -387,6 +396,8 @@ class MainWindow(QMainWindow):
                 continue
             if page in self.dunst_pages:
                 continue
+            if page in self.terminal_pages:
+                continue
             if hasattr(page, "changes"):
                 changes.update(page.changes())
             if hasattr(page, "colours"):
@@ -429,7 +440,30 @@ class MainWindow(QMainWindow):
                 f"changes from more than one page touch {names}. "
                 "Apply the picom changes on their own."
             )
-        return line_edits + binding_edits + picom_edits + polybar_edits + dunst_edits
+        return (
+            line_edits
+            + binding_edits
+            + picom_edits
+            + polybar_edits
+            + dunst_edits
+            + self._plan_terminal()
+        )
+
+    def _plan_terminal(self) -> list:
+        """What the terminal page has staged: one edit per file it writes."""
+        if self.terminal is None or not self.terminal_pages:
+            return []
+        staged = [page for page in self.terminal_pages if page.is_staged()]
+        if not staged:
+            return []
+        return staged[0].plan()
+
+    def _reload_terminal(self) -> None:
+        if self.terminal is None:
+            return
+        for session in (self.terminal.alacritty, self.terminal.xresources):
+            if session is not None:
+                session.load()
 
     def _plan_polybar(self) -> list:
         """What the two polybar pages have staged, as one edit of one file.
@@ -535,6 +569,10 @@ class MainWindow(QMainWindow):
             files = {str(path) for path in self.dunst.files()}
             if {str(edit.path) for edit in edits} <= files:
                 return self.dunst
+        if self.terminal is not None and edits:
+            files = {str(path) for path in self.terminal.paths}
+            if {str(edit.path) for edit in edits} <= files:
+                return self.terminal
         return self.session
 
     def reload(self, quiet: bool = False) -> None:
@@ -545,6 +583,7 @@ class MainWindow(QMainWindow):
             self.polybar.load()
         if self.dunst is not None:
             self.dunst.load()
+        self._reload_terminal()
         while self.stack.count():
             widget = self.stack.widget(0)
             self.stack.removeWidget(widget)
@@ -553,6 +592,7 @@ class MainWindow(QMainWindow):
         self.picom_pages = []
         self.polybar_pages = []
         self.dunst_pages = []
+        self.terminal_pages = []
         self.sidebar.clear()
         self._build_pages()
         self.sidebar.setCurrentRow(0)
