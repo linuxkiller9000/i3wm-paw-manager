@@ -79,7 +79,7 @@ class WallpaperPage(QWidget):
         outer.setSpacing(10)
 
         title = QLabel("Wallpaper")
-        title.setObjectName("sectionTitle")
+        title.setObjectName("pageTitle")
         outer.addWidget(title)
 
         self.blurb = QLabel("")

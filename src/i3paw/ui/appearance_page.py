@@ -66,7 +66,7 @@ class AppearancePage(QWidget):
         outer.setSpacing(10)
 
         title = QLabel("Appearance")
-        title.setObjectName("sectionTitle")
+        title.setObjectName("pageTitle")
         outer.addWidget(title)
 
         self.blurb = QLabel("")
