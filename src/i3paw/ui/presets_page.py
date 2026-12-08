@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -35,6 +36,7 @@ from ..presets.adapter import PresetError
 from ..presets.components import label as component_label
 from ..presets.engine import Outcome, build
 from ..presets.transaction import Review, apply, review
+from ..render import previews_root
 
 NOTE = (
     "A look is not an undo. It sets the keys it names and leaves every other key "
@@ -158,6 +160,15 @@ class PresetsPage(QWidget):
         self.status.setObjectName("pageBlurb")
         self.status.setWordWrap(True)
         side.addWidget(self.status)
+
+        self.preview = QLabel("")
+        self.preview.setObjectName("lookPreview")
+        self.preview.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        side.addWidget(self.preview)
+        self.preview_note = QLabel("")
+        self.preview_note.setObjectName("pageBlurb")
+        self.preview_note.setWordWrap(True)
+        side.addWidget(self.preview_note)
         # Without this the column spreads its widgets over the whole height and
         # the description, the summary and the buttons float apart.
         side.addStretch(1)
@@ -194,12 +205,15 @@ class PresetsPage(QWidget):
             self.heading.setText("")
             self.description.setText("")
             self.summary.setText("")
+            self.preview.setPixmap(QPixmap())
+            self.preview_note.setText("")
             self.outcome = None
             return
         self.heading.setText(look.name)
         self.description.setText(look.preset.description or "")
         self.excluded = set()
         self._build()
+        self._show_preview(look)
         self._add_components()
         self.status.setText("")
 
@@ -234,6 +248,26 @@ class PresetsPage(QWidget):
                 "y" if len(self.outcome.skipped) == 1 else "ies"
             ) + " will not land"
         self.summary.setText(text)
+
+    def _show_preview(self, look) -> None:
+        """The rendered picture, or the sentence that says there is none yet.
+
+        The caption is part of the picture, not decoration: the render is a
+        standard layout with the harness's own sample windows, and calling it
+        his desktop would be a lie about what he is looking at.
+        """
+        picture = previews_root() / "renders" / f"{look.id}.png"
+        if not picture.exists():
+            self.preview.setPixmap(QPixmap())
+            self.preview_note.setText("No preview has been rendered for this look yet.")
+            return
+        pixmap = QPixmap(str(picture))
+        width = max(360, min(560, self.width() - 380))
+        self.preview.setPixmap(pixmap.scaledToWidth(width, Qt.SmoothTransformation))
+        self.preview_note.setText(
+            "This look on a standard layout, not your desktop: one screen, the renderer's "
+            "own sample windows, and the bar and notifier only where this machine can run them."
+        )
 
     # -- leaving components out -------------------------------------------
     def _clear_components(self) -> None:
