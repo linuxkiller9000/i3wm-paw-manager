@@ -113,6 +113,19 @@ class I3Adapter(FileAdapter):
             setting = setting_for(change.key)
             if setting is None:
                 raise PresetError(f"{change.where()}: i3 does not read {change.key}")
+            if setting.block and not self._has_block(setting.block[0]):
+                # A key that only lives inside a block cannot be set in a config
+                # that has no such block: writing it at the top level is a
+                # different directive, and inventing the block is a change the
+                # look did not ask for.
+                plan.skipped.append(
+                    Skip(
+                        change,
+                        f"this config has no {setting.block[0]} block to write this in",
+                        "i3",
+                    )
+                )
+                continue
             if setting.block == ("bar", "colors") and not self._has_bar_colours():
                 # i3 only reads a bar colour inside a colors { } section, and
                 # writing one anywhere else is a config i3 refuses to parse.
@@ -130,6 +143,14 @@ class I3Adapter(FileAdapter):
             )
         plan.edits = self.session.plan_mixed(settings=items)
         return plan
+
+    def _has_block(self, name: str) -> bool:
+        """Whether any document in this config opens that block."""
+        for doc in self.session.docs.values():
+            for entry in doc.entries():
+                if entry.block and entry.block[0] == name:
+                    return True
+        return False
 
     def _has_bar_colours(self) -> bool:
         """Whether any bar block in this config has a colors { } section."""
