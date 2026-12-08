@@ -39,6 +39,10 @@ def _unquote(text: str) -> str:
     return value
 
 
+# the page shows values as dunst reads them, without the quotes a file may use
+unquote = _unquote
+
+
 def _quote_like(old: str, value: str) -> str:
     """Write a value the way the line that held it was written.
 

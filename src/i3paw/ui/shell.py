@@ -124,12 +124,13 @@ class ReviewDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, session, guard=None, picom=None, polybar=None) -> None:
+    def __init__(self, session, guard=None, picom=None, polybar=None, dunst=None) -> None:
         super().__init__()
         self.session = session
         self.guard = guard
         self.picom = picom
         self.polybar = polybar
+        self.dunst = dunst
         self.setWindowTitle("i3paw")
         self.resize(1180, 760)
         if STYLE is not None:
@@ -248,6 +249,12 @@ class MainWindow(QMainWindow):
                 self.polybar_module_page,
                 self.polybar_includes_page,
             ]
+        if self.dunst is not None:
+            from .dunst_page import DunstPage
+
+            self.dunst_page = DunstPage(self.dunst)
+            self._add_page("Notifications", self.dunst_page)
+            self.dunst_pages = [self.dunst_page]
         if self.picom is not None:
             from .animations_page import AnimationsPage
             from .picom_page import PicomPage
@@ -363,6 +370,12 @@ class MainWindow(QMainWindow):
                 "the polybar changes are restarted and checked on their own. "
                 "Apply them first, then the rest."
             )
+        dunst_edits = self._plan_dunst()
+        if dunst_edits and (line_edits or binding_edits or picom_edits or polybar_edits):
+            raise ValueError(
+                "the notification changes are reloaded and checked on their own. "
+                "Apply them first, then the rest."
+            )
         picom_edits = self._plan_picom()
         paths = {edit.path for edit in picom_edits} & {
             edit.path for edit in line_edits + binding_edits
@@ -373,7 +386,7 @@ class MainWindow(QMainWindow):
                 f"changes from more than one page touch {names}. "
                 "Apply the picom changes on their own."
             )
-        return line_edits + binding_edits + picom_edits + polybar_edits
+        return line_edits + binding_edits + picom_edits + polybar_edits + dunst_edits
 
     def _plan_polybar(self) -> list:
         """What the two polybar pages have staged, as one edit of one file.
@@ -391,6 +404,18 @@ class MainWindow(QMainWindow):
             )
             raise ValueError(
                 f"changes from more than one page touch {self.polybar.primary.name}: {names}. "
+                "Apply one of them first."
+            )
+        return staged[0].plan() if staged else []
+
+    def _plan_dunst(self) -> list:
+        """What the notifications page has staged: one edit per file it touches."""
+        if self.dunst is None or not self.dunst_pages:
+            return []
+        staged = [page for page in self.dunst_pages if page.is_staged()]
+        if len(staged) > 1:
+            raise ValueError(
+                "changes from more than one page touch the notification config. "
                 "Apply one of them first."
             )
         return staged[0].plan() if staged else []
@@ -437,6 +462,11 @@ class MainWindow(QMainWindow):
         message = "Applied."
         if owner is self.polybar:
             message += " polybar was restarted; had it come back without a bar, the file would have been put back."
+        elif self.dunst is not None and owner is self.dunst:
+            message += (
+                " dunst was asked to reload; had it not come back, the file would have been "
+                "put back."
+            )
         elif getattr(result, "reloaded", False):
             message += " i3 reloaded."
         if self.picom is not None and any(str(e.path) == str(self.picom.primary) for e in edits):
@@ -455,6 +485,10 @@ class MainWindow(QMainWindow):
             files = {str(path) for path in self.polybar.paths}
             if {str(edit.path) for edit in edits} <= files:
                 return self.polybar
+        if self.dunst is not None and edits:
+            files = {str(path) for path in self.dunst.files()}
+            if {str(edit.path) for edit in edits} <= files:
+                return self.dunst
         return self.session
 
     def reload(self, quiet: bool = False) -> None:
@@ -463,6 +497,8 @@ class MainWindow(QMainWindow):
             self.picom.load()
         if self.polybar is not None:
             self.polybar.load()
+        if self.dunst is not None:
+            self.dunst.load()
         while self.stack.count():
             widget = self.stack.widget(0)
             self.stack.removeWidget(widget)
@@ -470,6 +506,7 @@ class MainWindow(QMainWindow):
         self.pages = []
         self.picom_pages = []
         self.polybar_pages = []
+        self.dunst_pages = []
         self.sidebar.clear()
         self._build_pages()
         self.sidebar.setCurrentRow(0)

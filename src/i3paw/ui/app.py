@@ -8,6 +8,7 @@ from ..config import paths
 from ..config.backup import Guard
 from ..tools.i3 import I3Session
 from ..tools.picom import PicomSession
+from ..tools.dunst import DunstSession
 from ..tools.polybar import PolybarSession
 
 
@@ -38,6 +39,15 @@ def build_polybar(*, env: dict[str, str] | None = None, home: str | None = None)
     return PolybarSession(discovery, Guard(env=env, home=home))
 
 
+def build_dunst(*, env: dict[str, str] | None = None, home: str | None = None):
+    """The dunst session, when there is a dunst config to edit."""
+    found = paths.discover_all(env=env, home=home)
+    discovery = found.get("dunst")
+    if discovery is None or discovery.primary is None or not discovery.exists:
+        return None
+    return DunstSession(discovery, Guard(env=env, home=home))
+
+
 def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
@@ -47,7 +57,11 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("i3paw")
     session = build()
     window = MainWindow(
-        session, session.guard, picom=build_picom(), polybar=build_polybar()
+        session,
+        session.guard,
+        picom=build_picom(),
+        polybar=build_polybar(),
+        dunst=build_dunst(),
     )
     window.show()
     return app.exec()
