@@ -123,6 +123,14 @@ class Report:
     def changed_files(self) -> list[Path]:
         return [path for written in self.written for path in written.files]
 
+    def text(self) -> str:
+        """The whole run as a person reads it: the verdict, then each step."""
+        lines = ["applied" if self.ok else f"not applied: {self.reason}"]
+        lines.extend(str(step) for step in self.steps)
+        if self.restored:
+            lines.append("every file this run wrote was put back")
+        return "\n".join(lines)
+
     def failed_step(self) -> Step | None:
         for step in self.steps:
             if not step.ok:
@@ -271,6 +279,14 @@ def apply(
         try:
             adapter.reload()
         except Exception as exc:
+            if "is not installed" in str(exc):
+                # The file is written and correct; only the running instance was
+                # never told, because its reload helper is not on this machine.
+                # That is a note on the step, not a reason to undo the change.
+                report.steps.append(
+                    Step("reload", plan.adapter, True, f"not told: {exc}")
+                )
+                continue
             report.steps.append(Step("reload", plan.adapter, False, str(exc)))
             report.reason = f"{adapter.label or plan.adapter} did not reload: {exc}"
             undo(f"{plan.adapter} did not reload")
