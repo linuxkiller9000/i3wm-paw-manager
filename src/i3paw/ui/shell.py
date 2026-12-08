@@ -166,9 +166,11 @@ class MainWindow(QMainWindow):
         self.pages: list[object] = []
         self.picom_pages: list[object] = []
         self.polybar_pages: list[object] = []
+        self.dunst_pages: list[object] = []
         self._build_pages()
 
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.sidebar.currentRowChanged.connect(self._update_path)
         self.sidebar.setCurrentRow(0)
         self._update_staged()
 
@@ -184,10 +186,9 @@ class MainWindow(QMainWindow):
         title.setObjectName("appTitle")
         row.addWidget(title)
 
-        path = self.session.primary
-        where = QLabel(str(path) if path else "no i3 config found")
-        where.setObjectName("pathLabel")
-        row.addWidget(where, 1)
+        self.path_label = QLabel("")
+        self.path_label.setObjectName("pathLabel")
+        row.addWidget(self.path_label, 1)
 
         self.state_label = QLabel("")
         self.state_label.setObjectName("stateLabel")
@@ -282,6 +283,41 @@ class MainWindow(QMainWindow):
         for group in GROUPS:
             if group.name == "Blocks":
                 self._add_page(group.name, GroupPage(self.session, group))
+        self._update_path(self.sidebar.currentRow())
+
+    # -- the path in the header -------------------------------------------
+    def _paths_for_page(self, page) -> list:
+        """The files the page's own tool reads, not the i3 config's."""
+        if page is None:
+            return []
+        for pages, session in (
+            (self.polybar_pages, self.polybar),
+            (self.dunst_pages, self.dunst),
+            (self.picom_pages, self.picom),
+        ):
+            if page in pages and session is not None:
+                files = getattr(session, "files", None)
+                paths = list(files()) if callable(files) else list(session.paths)
+                return paths
+        primary = self.session.primary
+        return [primary] if primary else []
+
+    def _update_path(self, row: int | None = None) -> None:
+        """Show the config the current page edits, and how many files it reads."""
+        if row is None:
+            row = self.sidebar.currentRow()
+        page = self.pages[row] if 0 <= row < len(self.pages) else None
+        paths = self._paths_for_page(page)
+        if not paths:
+            self.path_label.setText("no config found for this page")
+            self.path_label.setToolTip("")
+            return
+        extra = len(paths) - 1
+        text = str(paths[0])
+        if extra:
+            text += f"  (+{extra} more file{'s' if extra != 1 else ''})"
+        self.path_label.setText(text)
+        self.path_label.setToolTip("\n".join(str(path) for path in paths))
 
     def _add_page(self, title: str, page) -> None:
         self.stack.addWidget(page)
