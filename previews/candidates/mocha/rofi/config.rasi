@@ -1,0 +1,23 @@
+/* mocha: the launcher, from the expansion plan section 12.
+   rofi's own format is the fourth dialect the app has to parse, and that
+   parser is a later piece of work; this file is here so the launcher in the
+   picture is the look's launcher and not rofi's default theme. */
+
+* {
+  font: "Inter 10";
+}
+
+window {
+  width: 640; border: 2; border-radius: 12;
+  border-color: #89b4fa; background-color: #1e1e2e;
+  padding: 16; location: center; anchor: center;
+}
+mainbox  { spacing: 8; padding: 8; }
+inputbar { padding: 8 12; background-color: #181825; border-radius: 8; text-color: #cdd6f4; }
+prompt   { padding: 0 8 0 0; text-color: #89b4fa; }
+listview { lines: 8; columns: 1; spacing: 4; fixed-height: true; scrollbar: false; }
+element  { padding: 6 10; border-radius: 8; spacing: 8; }
+element normal.normal    { background-color: transparent; text-color: #cdd6f4; }
+element selected.normal  { background-color: #313244; text-color: #cdd6f4; }
+element-text { highlight: bold #89b4fa; }
+element-icon { size: 1.2em; }

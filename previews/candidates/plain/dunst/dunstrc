@@ -1,0 +1,31 @@
+# plain: a square notification with a one pixel frame.
+
+[global]
+width = 300
+height = 120
+origin = top-right
+offset = (10, 10)
+frame_width = 1
+frame_color = "#d0d0d0"
+padding = 10
+horizontal_padding = 10
+transparency = 0
+font = Inter 10
+format = "<b>%s</b>\n%b"
+icon_theme = Adwaita
+
+[urgency_low]
+background = "#1b1b1b"
+foreground = "#a0a0a0"
+timeout = 6
+
+[urgency_normal]
+background = "#1b1b1b"
+foreground = "#d0d0d0"
+timeout = 10
+
+[urgency_critical]
+background = "#1b1b1b"
+foreground = "#d75f5f"
+frame_color = "#d75f5f"
+timeout = 0
