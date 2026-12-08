@@ -170,6 +170,16 @@ class PolybarSession:
             and not entry.key.endswith(cosmetic)
         ]
 
+    def module_option_count(self, name: str) -> int:
+        """How many keys the section actually writes, its type aside."""
+        return len(
+            [
+                entry
+                for entry in self._doc().entries()
+                if entry.section == f"module/{name}" and entry.key != "type"
+            ]
+        )
+
     def references(self, name: str) -> list[str]:
         """The bars that name this module in one of their three lists."""
         out: list[str] = []
@@ -279,6 +289,16 @@ class PolybarSession:
             and entry.key not in found.keys
             and not entry.key.endswith(cosmetic)
         ]
+
+    def module_option_count(self, name: str) -> int:
+        """How many keys the section actually writes, its type aside."""
+        return len(
+            [
+                entry
+                for entry in self._doc().entries()
+                if entry.section == f"module/{name}" and entry.key != "type"
+            ]
+        )
 
     def references(self, name: str) -> list[str]:
         """The bars that name this module in one of their three lists."""

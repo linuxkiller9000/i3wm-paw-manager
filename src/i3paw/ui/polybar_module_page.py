@@ -13,6 +13,7 @@ from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QMessageBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -27,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from ..schema import modules as module_schema
 from .editors import SettingRow
+from .format_editor import FormatEditor
 
 
 class PolybarModulePage(QWidget):
@@ -160,7 +162,11 @@ class PolybarModulePage(QWidget):
             return
         self.blurb.setText(found.blurb)
         for setting in found.settings:
-            row = SettingRow(setting, self.session.raw(f"module/{self.module}", setting.name))
+            value = self.session.raw(f"module/{self.module}", setting.name)
+            if module_schema.is_format_key(found, setting.name):
+                row = FormatEditor(found, setting, value)
+            else:
+                row = SettingRow(setting, value)
             row.edited.connect(self._staged)
             self.rows[setting.name] = row
             self.column.addWidget(row)
@@ -254,10 +260,37 @@ class PolybarModulePage(QWidget):
         self.status.setText(f"Staged: a new [module/{name}] with type = {type_value}.")
         self.edited.emit()
 
+    def remove_message(self) -> str:
+        """What the confirmation says, readable without opening a dialog."""
+        name = self.module or ""
+        count = self.session.module_option_count(name) if name else 0
+        options = f"{count} option" + ("" if count == 1 else "s")
+        return (
+            f"Remove [module/{name}] and the {options} it sets from "
+            f"{self.session.primary.name if self.session.primary else 'the file'}?\n\n"
+            "Everything else in the file is left as it is, and the previous file is kept "
+            "as a .bak."
+        )
+
     def remove(self) -> None:
+        """Delete a section he asked to delete: confirmed, then staged like any edit."""
         if self.module is None:
             return
+        answer = QMessageBox.question(
+            self,
+            "Remove a module",
+            self.remove_message(),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        self._remove_staged()
+
+    def _remove_staged(self) -> None:
         name = self.module
+        if name is None:
+            return
         try:
             self.session.plan_remove_module(name)
         except (KeyError, ValueError) as error:

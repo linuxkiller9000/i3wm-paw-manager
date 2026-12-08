@@ -239,7 +239,9 @@ def test_a_module_shows_exactly_the_options_it_reads(modules_page):
     cpu = module_schema.BY_NAME["cpu"]
     assert set(modules_page.rows) == set(cpu.keys)
     assert modules_page.rows["warn-percentage"].control.value() == 90
-    assert modules_page.rows["label"].control.text() == "CPU %{F#f38ba8}%percentage%%{F-}"
+    assert modules_page.rows["label"].text() == "CPU %{F#f38ba8}%percentage%%{F-}", (
+        "a label is a format string, so it is edited in the format editor"
+    )
 
 
 def test_an_option_change_stages_one_line_in_that_section(modules_page):
@@ -272,8 +274,15 @@ def test_a_new_module_is_staged_with_its_type(modules_page):
     assert "[module/battery]\ntype = internal/battery" in edits[0].after
 
 
+def test_the_removal_confirmation_names_the_section_and_its_options(modules_page):
+    message = modules_page.remove_message()
+    assert "[module/cpu]" in message
+    assert "6 options" in message, message
+    assert ".bak" in message
+
+
 def test_removing_a_module_a_bar_names_says_where_it_is_named(modules_page):
-    modules_page.remove()
+    modules_page._remove_staged()
     assert modules_page.pending is None
     assert "modules-right" in modules_page.status.text()
     assert "will not start" in modules_page.status.text()

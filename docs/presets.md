@@ -18,12 +18,12 @@ setting. A preset is a list of keys to set. Every key it does not name is left
 exactly as it is, and applying one can never clear a key, empty a section or
 drop a module. That is the difference between a look and a reset.
 
-Read one level out: the app itself does not remove things on its own. Where a
-removal is the user asking for it in the editor (deleting a module section he
-created, discarding a staged change), it stays, and it stays gated the way it
-is now: the module page already refuses to delete a section a bar still names.
-If he meant "no deletes at all, not even the ones he clicks", that needs saying
-before the next release, because removing a module is a normal edit today.
+Settled on 8 December: the rule does not cover a delete he clicks. A config
+manager that cannot remove a module is broken, and clicking delete is him
+acting, not the app removing something on its own. So the module page keeps its
+Remove this module button, gated by a confirmation that names the section and
+how many options go with it, in the same shape as the refusal it already gives
+when a bar still names the section. Nothing else changes.
 
 Deprecated options stay in the schema, marked as deprecated, and a preset may
 not silently drop one: if a shipped preset does not mention a deprecated key, it
@@ -131,6 +131,59 @@ Proposed shipped looks, six, each covering i3, polybar and picom:
 Each sets around 25 to 40 keys in total, which is what a look actually is; the
 rest of the config, which is most of it, is untouched.
 
+### Every look sets the same keys
+
+Additive presets normally make order matter: a key only one look sets survives
+when another look is applied over it. That is not what someone switching between
+looks expects. So all six shipped looks set an identical key set, which makes
+applying any look fully determine the look state and order stop mattering.
+
+The test: apply each look to a clean config, and apply each look to the result
+of every other look, and assert the two results are byte-identical. If a look
+cannot fill the same key set as the others, that is reported as a named key with
+a reason rather than left as a difference between two looks.
+
+### A picture of each look
+
+Every shipped look ships with a rendered preview, and it is rendered, never
+drawn. A mockup that does not match what applying the look does is the worst
+artifact in the project, because the preview is exactly what someone picks a
+look on.
+
+The render: Xvfb at a fixed size, i3 running the candidate i3 config, polybar
+running the candidate bar config, picom running the candidate picom config, a
+fixed set of windows, then capture. The same machinery the picom gate already
+uses.
+
+What each capture shows, and the same for all six so they compare:
+
+- a tiled layout with at least two windows and one floating window, so gaps,
+  borders, corner radius and shadow are all visible;
+- the bar with a few modules, so bar colours, radius, separators and font size
+  show;
+- a neutral wallpaper, so opacity and blur are visible rather than lost against
+  black;
+- the same window set, screen size, font and wallpaper in every look. Font
+  families are out of looks anyway, so the font is constant by construction.
+
+Determinism: each preview is committed next to its look in `presets/looks/`,
+with a sidecar recording the hash of the look file it was rendered from. A test
+walks every look, hashes it, and fails when the sidecar hash does not match, so
+changing a look without re-rendering its preview fails the build the same way a
+preset naming a missing key does. A fresh render is never byte-compared to the
+committed image: a clock module or a compositor's rounding will differ run to
+run, and the hash is the contract. One script regenerates every preview, so
+re-rendering after a change is one command.
+
+In the UI the picture says what it is: this is the look applied to a standard
+layout, not his desktop. His own windows will look different, and nobody should
+be surprised by that.
+
+A saved setup gets no such picture. It is his own config, so it gets a live
+preview from his actual files when that is cheap, and nothing when it is not.
+His real config is never rendered in a sandbox and presented as a screenshot of
+his desktop.
+
 ## Saved setups
 
 `Save this setup` captures the current values of every key the app manages into
@@ -161,11 +214,12 @@ The UI says it on the preset page, in the same voice as the rest:
 Presets make no promises about restoring a config that was broken by something
 else, and they must not be presented as if they did.
 
-## Open questions
+## Settled
 
-1. Should a saved setup be restorable into a different machine's config, or is
-   it local by definition? Local is simpler and safer; the values that travel
-   badly are exactly the machine-specific ones.
-2. Should applying a look be allowed to stage alongside hand edits on the same
-   file, or does it obey the existing "one page at a time, per file" rule?
-   Obeying it is the smaller promise and needs no new code.
+- A saved setup is local only. There is no cross-machine restore: the values
+  that travel badly are exactly the machine-specific ones.
+- A look may not stage alongside hand edits on the same file. It obeys the
+  existing one-page-per-file rule, which needs no new code.
+- The module page keeps its Remove button, behind a confirmation that names the
+  section and its option count.
+- Font sizes are in a look; font families are not.

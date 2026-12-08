@@ -595,7 +595,10 @@ STRFTIME_KEYS = {
     'battery': ('time-format',),
 }
 
-FORMAT_PREFIXES = ("format", "label", "icon", "ramp", "bar")
+# The keys that hold a polybar format string: format and label and their
+# variants. ramp-N and icon-N are single glyphs, and bar-* are settings, so
+# they are not format strings even though a format string draws them.
+FORMAT_PREFIXES = ("format", "label")
 
 
 def is_strftime(module: "Module", key: str) -> bool:
