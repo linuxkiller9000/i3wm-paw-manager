@@ -20,7 +20,7 @@ LOOKS = [
         base="#1e1e2e", mantle="#181825", crust="#11111b", surface="#313244",
         text="#cdd6f4", subtext="#a6adc8", inactive="#6c7086",
         accent="#89b4fa", urgent="#f38ba8", radius=12, border=2, gaps=(12, 24),
-        shadow=18, blur=("dual_kawase", 6), opacity=(0.97, 0.90), backend="glx",
+        shadow=18, blur=("dual_kawase", 6), opacity=(0.97, 0.90),
         bar=(34, 12), dunst=(380, 160, 18), font=10,
     ),
     dict(
@@ -29,7 +29,7 @@ LOOKS = [
         base="#eff1f5", mantle="#e6e9ef", crust="#dce0e8", surface="#ccd0da",
         text="#4c4f69", subtext="#5c5f77", inactive="#9ca0b0",
         accent="#1e66f5", urgent="#d20f39", radius=12, border=2, gaps=(12, 24),
-        shadow=16, blur=("dual_kawase", 6), opacity=(0.98, 0.92), backend="glx",
+        shadow=16, blur=("dual_kawase", 6), opacity=(0.98, 0.92),
         bar=(34, 12), dunst=(380, 160, 18), font=10,
     ),
     dict(
@@ -38,7 +38,7 @@ LOOKS = [
         base="#282828", mantle="#1d2021", crust="#141617", surface="#3c3836",
         text="#ebdbb2", subtext="#d5c4a1", inactive="#7c6f64",
         accent="#d79921", urgent="#cc241d", radius=0, border=3, gaps=(8, 16),
-        shadow=0, blur=None, opacity=(1.0, 1.0), backend="glx",
+        shadow=0, blur=None, opacity=(1.0, 1.0),
         bar=(30, 0), dunst=(420, 170, 20), font=10,
     ),
     dict(
@@ -47,7 +47,7 @@ LOOKS = [
         base="#2e3440", mantle="#292e39", crust="#242933", surface="#3b4252",
         text="#d8dee9", subtext="#e5e9f0", inactive="#4c566a",
         accent="#88c0d0", urgent="#bf616a", radius=6, border=2, gaps=(10, 20),
-        shadow=12, blur=("dual_kawase", 4), opacity=(0.96, 0.92), backend="glx",
+        shadow=12, blur=("dual_kawase", 4), opacity=(0.96, 0.92),
         bar=(32, 6), dunst=(360, 150, 16), font=10,
     ),
     dict(
@@ -56,7 +56,7 @@ LOOKS = [
         base="#1a1b26", mantle="#16161e", crust="#13131a", surface="#292e42",
         text="#c0caf5", subtext="#a9b1d6", inactive="#565f89",
         accent="#7aa2f7", urgent="#f7768e", radius=10, border=2, gaps=(12, 24),
-        shadow=20, blur=("dual_kawase", 8), opacity=(0.97, 0.90), backend="glx",
+        shadow=20, blur=("dual_kawase", 8), opacity=(0.97, 0.90),
         bar=(34, 10), dunst=(380, 160, 18), font=10,
     ),
     dict(
@@ -65,7 +65,7 @@ LOOKS = [
         base="#17181a", mantle="#141517", crust="#101112", surface="#1f2124",
         text="#e4e6e8", subtext="#c9ccd0", inactive="#8b9096",
         accent="#3b82f6", urgent="#ef4444", radius=0, border=1, gaps=(0, 0),
-        shadow=0, blur=None, opacity=(1.0, 1.0), backend="glx",
+        shadow=0, blur=None, opacity=(1.0, 1.0),
         bar=(28, 0), dunst=(320, 120, 12), font=9,
     ),
     dict(
@@ -74,7 +74,7 @@ LOOKS = [
         base="#17181a", mantle="#141517", crust="#101112", surface="#1f2124",
         text="#e4e6e8", subtext="#c9ccd0", inactive="#8b9096",
         accent="#3b82f6", urgent="#ef4444", radius=0, border=1, gaps=(6, 12),
-        shadow=0, blur=None, opacity=(1.0, 1.0), backend="xrender",
+        shadow=0, blur=None, opacity=(1.0, 1.0),
         bar=(28, 0), dunst=(320, 120, 12), font=9,
     ),
 ]
@@ -99,7 +99,6 @@ SETS = [
     ("i3", None, "inactive_workspace", "{base} {inactive} {base}"),
     ("i3", None, "urgent_workspace", "{urgent} {base} {urgent}"),
     # picom
-    ("picom", "options", "backend", "{backend}"),
     ("picom", "options", "vsync", "{vsync}"),
     ("picom", "options", "use-damage", "{yes}"),
     ("picom", "options", "corner-radius", "{radius}"),
@@ -173,7 +172,7 @@ def values(look: dict) -> dict[str, str]:
         "blur_method": blur_method, "blur_strength": str(blur_strength),
         "opacity_active": f"{look['opacity'][0]:.2f}",
         "opacity_inactive": f"{look['opacity'][1]:.2f}",
-        "backend": look["backend"], "vsync": "true", "yes": "true",
+        "vsync": "true", "yes": "true",
         "bar_height": str(bar_height), "bar_radius": str(bar_radius),
         "dunst_width": str(dunst_width), "dunst_height": str(dunst_height),
         "dunst_offset": str(dunst_offset),

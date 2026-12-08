@@ -27,6 +27,7 @@ from i3paw.presets.adapters.base import FileAdapter
 from i3paw.presets.adapter import Change, Font, Plan, PresetError, Row
 from i3paw.tools.dunst import DunstSession
 from i3paw.tools.i3 import I3Session
+from i3paw.tools import picom as picom_tool
 from i3paw.tools.picom import PicomSession
 from i3paw.tools.polybar import PolybarSession
 
@@ -210,6 +211,44 @@ def test_picom_refuses_a_section_and_an_unknown_option(tmp_path):
     with pytest.raises(PresetError) as unknown:
         adapter.plan([Change("picom", "shadow-donut", "1")])
     assert "picom has no option called shadow-donut" in str(unknown.value)
+
+
+def test_picom_leaves_the_backend_the_config_already_names(tmp_path):
+    """A look names no backend, and a preset never overwrites what it does not name."""
+    adapter = picom_adapter.PicomAdapter(make_picom(tmp_path))
+    plan = adapter.plan([Change("picom", "shadow-radius", "14")])
+    assert [row.key for row in plan.rows] == ["shadow-radius"]
+
+
+def test_picom_adds_the_best_backend_this_build_advertises_when_the_config_names_none(tmp_path):
+    session = make_picom(tmp_path)
+    config = session.primary
+    kept = [
+        line
+        for line in config.read_text(encoding="utf-8").splitlines(True)
+        if not line.startswith("backend")
+    ]
+    config.write_text("".join(kept), encoding="utf-8")
+    session.load()
+    adapter = picom_adapter.PicomAdapter(session)
+    plan = adapter.plan([Change("picom", "shadow-radius", "14")])
+    assert [row.key for row in plan.rows] == ["shadow-radius", "backend"]
+    chosen = plan.rows[-1]
+    assert chosen.current is None
+    assert chosen.new == picom_tool.preferred_backend(session.picom_bin)
+    advertised = picom_tool.advertised_backends(session.picom_bin)
+    assert not advertised or chosen.new in advertised
+
+
+def test_the_backend_chosen_is_always_one_this_build_lists(tmp_path):
+    """A value the installed picom does not advertise is one it refuses at startup."""
+    session = make_picom(tmp_path)
+    advertised = picom_tool.advertised_backends(session.picom_bin)
+    if not advertised:
+        pytest.skip("no picom on this machine to ask")
+    chosen = picom_tool.preferred_backend(session.picom_bin)
+    assert chosen in advertised
+    assert chosen == ("glx" if "glx" in advertised else advertised[0])
 
 
 # -- polybar --------------------------------------------------------------

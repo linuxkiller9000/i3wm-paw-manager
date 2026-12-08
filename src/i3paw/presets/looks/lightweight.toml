@@ -87,12 +87,6 @@ value = "#ef4444 #17181a #ef4444"
 [[set]]
 tool = "picom"
 section = "options"
-key = "backend"
-value = "xrender"
-
-[[set]]
-tool = "picom"
-section = "options"
 key = "vsync"
 value = "true"
 

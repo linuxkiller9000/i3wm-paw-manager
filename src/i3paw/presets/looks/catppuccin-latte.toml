@@ -87,12 +87,6 @@ value = "#d20f39 #eff1f5 #d20f39"
 [[set]]
 tool = "picom"
 section = "options"
-key = "backend"
-value = "glx"
-
-[[set]]
-tool = "picom"
-section = "options"
 key = "vsync"
 value = "true"
 

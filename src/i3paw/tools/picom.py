@@ -458,7 +458,11 @@ class PicomSession:
             for setting in schema.ALL
             if setting.deprecated and _statement(parsers.picom.parse(edit.after).nodes, setting.name)
         )
-        ok, checked_by, message = check_picom(edit.after, self.picom_bin)
+        ok, checked_by, message = check_picom(
+            edit.after,
+            self.picom_bin,
+            folder=self.primary.parent if self.primary else None,
+        )
         return Validation(ok, checked_by, message, warnings)
 
     # -- applying ---------------------------------------------------------
@@ -490,12 +494,54 @@ class PicomSession:
 # -- the check itself ------------------------------------------------------
 
 
+def advertised_backends(binary: str | None = None) -> tuple[str, ...]:
+    """The backends the installed picom says it can load.
+
+    picom prints them itself in ``--help``: "Possible values are: glx, xrender".
+    A backend this build does not list is one it refuses at startup, so the app
+    never writes one it has not read here.
+    """
+    exe = binary or os.environ.get("I3PAW_PICOM_BIN") or shutil.which("picom")
+    if not exe:
+        return ()
+    try:
+        out = subprocess.run(
+            [exe, "--help"], capture_output=True, text=True, timeout=10
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ()
+    for line in out.splitlines():
+        if "Possible values are:" in line:
+            listed = line.split("Possible values are:", 1)[1]
+            found = tuple(
+                word.strip(" .\n") for word in listed.replace("and", ",").split(",")
+                if word.strip(" .\n")
+            )
+            return found
+    return ()
+
+
+def preferred_backend(binary: str | None = None) -> str:
+    """The best backend this picom advertises, glx before xrender.
+
+    With no picom installed there is nothing to ask, and xrender is the backend
+    every build has ever had.
+    """
+    listed = advertised_backends(binary)
+    if "glx" in listed:
+        return "glx"
+    if "xrender" in listed:
+        return "xrender"
+    return listed[0] if listed else "xrender"
+
+
 def check_picom(
     text: str,
     binary: str | None = None,
     *,
     strict: bool = False,
     timeout: int = 8,
+    folder: Path | None = None,
 ) -> tuple[bool, str, str]:
     """Start picom against this config and see whether it survives.
 
@@ -517,8 +563,16 @@ def check_picom(
             "schema",
             "picom is not installed here, so the file was parsed but never run",
         )
+    # The probe is written next to the config it came from, because picom
+    # resolves an @include relative to the config file's own directory: a probe
+    # in /tmp fails on every include the real config relies on.
     handle = tempfile.NamedTemporaryFile(
-        "w", suffix=".picomprobe", prefix="i3paw-", delete=False, encoding="utf-8"
+        "w",
+        suffix=".picomprobe",
+        prefix="i3paw-",
+        dir=str(folder) if folder else None,
+        delete=False,
+        encoding="utf-8",
     )
     handle.write(text)
     handle.close()
@@ -601,6 +655,8 @@ def session_for(discovery: Discovery, guard: Guard | None = None) -> PicomSessio
 
 __all__ = [
     "PicomSession",
+    "advertised_backends",
+    "preferred_backend",
     "check_picom",
     "literal",
     "preview",

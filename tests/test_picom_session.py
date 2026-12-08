@@ -44,7 +44,7 @@ def make_session(tmp_path: Path, extra: str = "") -> PicomSession:
 
 def test_values_are_read_the_way_picom_reads_them(tmp_path):
     session = make_session(tmp_path)
-    assert session.value(schema.BY_KEY["backend"]) == "glx"
+    assert session.value(schema.BY_KEY["backend"]) == "xrender"
     assert session.value(schema.BY_KEY["vsync"]) == "yes"
     assert session.value(schema.BY_KEY["shadow"]) == "yes"
     assert session.value(schema.BY_KEY["blur-method"]) == "dual_kawase"

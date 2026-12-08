@@ -87,12 +87,6 @@ value = "#cc241d #282828 #cc241d"
 [[set]]
 tool = "picom"
 section = "options"
-key = "backend"
-value = "glx"
-
-[[set]]
-tool = "picom"
-section = "options"
 key = "vsync"
 value = "true"
 
