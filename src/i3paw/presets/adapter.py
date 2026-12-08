@@ -83,12 +83,30 @@ class Skip:
         return f"{self.change.where()}: {self.reason}"
 
 
+@dataclass(frozen=True)
+class Row:
+    """One key a preset sets, with what it reads now and what it will read.
+
+    The coverage table in the diff is made of these, because it is the adapter
+    that knows both values. ``current`` is None when the key is not in the file
+    at all, which is a different sentence from "it reads this and will read
+    that".
+    """
+
+    component: str
+    key: str
+    current: str | None
+    new: str
+    note: str = ""
+
+
 @dataclass
 class Plan:
     """One adapter's slice of a preset, before anything is written."""
 
     adapter: str
     edits: list[Edit] = field(default_factory=list)
+    rows: list[Row] = field(default_factory=list)
     skipped: list[Skip] = field(default_factory=list)
     validations: list[Validation] = field(default_factory=list)
 
@@ -117,6 +135,7 @@ class Plan:
         return Plan(
             adapter=self.adapter,
             edits=self.edits + other.edits,
+            rows=self.rows + other.rows,
             skipped=self.skipped + other.skipped,
             validations=self.validations + other.validations,
         )
@@ -165,6 +184,7 @@ class Written:
     bak: list[BakResult] = field(default_factory=list)
     commits: list[Commit] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    previous: dict[Path, str] = field(default_factory=dict)
 
 
 @runtime_checkable
@@ -208,7 +228,11 @@ class Adapter(Protocol):
         """
 
     def write(self, plan: Plan) -> Written:
-        """Write the plan's files: `.bak`, atomic write, one commit per file."""
+        """Write the plan's files: `.bak`, atomic write, one commit per file.
+
+        All or nothing: a write that fails partway puts back what it wrote
+        before it raises, so the transaction never has to guess how far it got.
+        """
 
     def reload(self) -> None:
         """Ask the running tool to read its config again."""

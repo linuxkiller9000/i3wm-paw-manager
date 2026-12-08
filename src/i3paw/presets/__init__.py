@@ -14,6 +14,7 @@ from .adapter import (
     Change,
     Plan,
     PresetError,
+    Row,
     Skip,
     Written,
 )
@@ -28,6 +29,7 @@ __all__ = [
     "Component",
     "Plan",
     "PresetError",
+    "Row",
     "Skip",
     "Written",
     "known",
