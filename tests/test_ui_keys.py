@@ -45,7 +45,10 @@ def window(qapp, tmp_path):
 
 def test_the_window_has_the_keys_modes_and_bar_pages(window):
     titles = [window.sidebar.item(i).text() for i in range(window.sidebar.count())]
-    assert titles[-6:] == ["Keys", "Modes", "Bar", "Colours", "Variables", "Blocks"]
+    assert titles[-9:] == [
+        "Keys", "Modes", "Bar", "Colours", "Variables", "Blocks",
+        "Wallpaper", "Appearance", "Assets",
+    ]
     assert isinstance(window.keys_page, KeysPage)
     assert isinstance(window.modes_page, ModesPage)
     assert isinstance(window.bar_page, BarPage)

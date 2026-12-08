@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from ..schema.i3 import GROUPS
 from .bar_page import BarPage
 from .colours_page import ColoursPage
+from .extras import owner_for, plan_extras
 from .keys_page import KeysPage
 from .modes_page import ModesPage
 from .settings_page import GroupPage
@@ -304,6 +305,9 @@ class MainWindow(QMainWindow):
         for group in GROUPS:
             if group.name == "Blocks":
                 self._add_page(group.name, GroupPage(self.session, group))
+        from .extras import add_pages
+
+        add_pages(self)
         self._update_path(self.sidebar.currentRow())
 
     # -- the path in the header -------------------------------------------
@@ -311,6 +315,9 @@ class MainWindow(QMainWindow):
         """The files the page's own tool reads, not the i3 config's."""
         if page is None:
             return []
+        own = getattr(page, "paths", None)
+        if callable(own):
+            return list(own())
         for pages, session in (
             (self.polybar_pages, self.polybar),
             (self.dunst_pages, self.dunst),
@@ -459,6 +466,9 @@ class MainWindow(QMainWindow):
             + dunst_edits
             + self._plan_terminal()
             + self._plan_rofi()
+            + plan_extras(
+                self, line_edits + binding_edits + picom_edits + polybar_edits + dunst_edits
+            )
         )
 
     def _plan_terminal(self) -> list:
@@ -596,6 +606,9 @@ class MainWindow(QMainWindow):
             files = {str(path) for path in self.rofi.files()}
             if {str(edit.path) for edit in edits} <= files:
                 return self.rofi
+        extra = owner_for(self, edits)
+        if extra is not None:
+            return extra
         return self.session
 
     def reload(self, quiet: bool = False) -> None:

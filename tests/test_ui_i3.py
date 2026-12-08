@@ -53,6 +53,7 @@ def test_the_window_has_a_page_for_each_group_and_two_editors(window):
         "Gaps", "Borders and titles", "Layout", "Focus and mouse",
         "Workspaces and outputs", "Window rules", "Startup", "Text",
         "Files and IPC", "Keys", "Modes", "Bar", "Colours", "Variables", "Blocks",
+        "Wallpaper", "Appearance", "Assets",
     ]
     assert window.stack.count() == len(titles)
 
