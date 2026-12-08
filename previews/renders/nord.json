@@ -1,6 +1,7 @@
 {
   "annotations": [
     "dunst: [global] frame_color is not a key dunst reads in this section",
+    "dunst 1.5.0 has no origin setting, so the notification is drawn bottom-right by an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar",
     "blur is configured but the compositor is running the xrender backend, which cannot blur: this machine gave it no GL",
     "no wallpaper setter installed (feh): the backdrop is one flat colour, so blur and transparency have less to work with",
     "missing: rofi is not installed, so the picture has no launcher",
@@ -10,7 +11,6 @@
     "fading, blur are configured but a still cannot show them",
     "polybar complained: polybar|warn:  Ignoring restack of i3 window (not needed when `override-redirect = false`)",
     "the window contents are the harness's own sample text in neutral greys: a candidate styles frames, the bar and the notifier, not the programs inside them",
-    "dunst 1.5.0 predates the origin setting, so the notification is not where this candidate puts it: it is drawn across the top instead",
     "one 1920x1080 screen: multi-monitor layouts and his own wallpaper are not shown",
     "captured with scrot; the backdrop was set with xsetroot"
   ],
@@ -26,7 +26,7 @@
     "system": "Linux"
   },
   "image": "nord.png",
-  "image_sha256": "3d770db5a77a90ce718f3a058e3b321dfef41ae609d41ebc038104e336eda132",
+  "image_sha256": "8377b4013ccd58798a3a1db1d1c93b94561483a2368bc90f32f282a859f9c432",
   "image_size": [
     1920,
     1360
@@ -41,8 +41,8 @@
     "a click or a hover is not in a still, so nothing hovered is highlighted"
   ],
   "preset": null,
-  "rendered_at": "2026-12-08T14:25:55+02:00",
-  "renderer_source_sha256": "a8b612c33cdd9cf36bf68c493c722ca1a0f9ecb861e44ba9c34d5c82d58fe219",
+  "rendered_at": "2026-12-08T14:44:46+02:00",
+  "renderer_source_sha256": "3ed6485dd15b3423fa63faa24fe1d1f2c38a7946bb440a72f9c22d135b7c21ca",
   "renderer_version": "1",
   "schema": 1,
   "screen": [
@@ -51,16 +51,16 @@
   ],
   "timings_ms": {
     "annotate_ms": 0.0,
-    "capture_ms": 47.353578000183916,
-    "dbus_ms": 40.28609500028324,
-    "dunst_ms": 6.503422000150749,
-    "i3_ms": 46.2779480003519,
-    "picom_ms": 45.250997000039206,
-    "polybar_ms": 47.16304800012949,
+    "capture_ms": 46.59160799997153,
+    "dbus_ms": 40.36744600000475,
+    "dunst_ms": 7.673162999992655,
+    "i3_ms": 47.09063799998603,
+    "picom_ms": 44.54295699997601,
+    "polybar_ms": 47.34033800002635,
     "strip_px": 280.0,
-    "total": 1899.3814899999961,
-    "windows_ms": 154.371928999808,
-    "xvfb_ms": 45.9211770003094
+    "total": 1888.5923359999879,
+    "windows_ms": 161.2425520000329,
+    "xvfb_ms": 28.039121000006162
   },
   "tools": {
     "Xvfb": "installed",

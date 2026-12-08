@@ -118,10 +118,15 @@ the default directories somewhere else, which is what the tests use.
 
 ## Known limits of this machine, and what the strip says
 
-- dunst 1.5 predates the `origin` setting, so on the machine these pictures were
-  made on the notification is drawn across the top of the screen and covers the
-  bar. The strip says so. On a dunst 1.6 or later it sits where the candidate
-  puts it.
+- dunst 1.5 predates the `origin` setting, and draws every notification across
+  the top of the screen, which is exactly where the bar is. The render's own copy
+  of the config is moved to the bottom-right with an X11 geometry string, the
+  one form 1.5 understands, and the strip says so. The candidate keeps the
+  values the app would really write: the render adapts to the dunst it has, the
+  look does not change. On dunst 1.6 or later nothing is moved.
+- The floating `xclock` sits in the free corner at the bottom left. It used to
+  be placed under the bar, where the tiled windows covered it, and a picture
+  that lists a floating window it does not show is a small lie.
 - picom 9 needs `--experimental-backends` for corner-radius and the kawase blur
   methods, and the harness passes it for a version 9 picom. Without GL the
   compositor is restarted on the xrender backend, and the strip says blur is not

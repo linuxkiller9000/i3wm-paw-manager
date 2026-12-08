@@ -552,7 +552,7 @@ def harness_i3_config(candidate: Candidate) -> tuple[str, tuple[str, ...]]:
         "",
         "# ---- preview harness: placement for the fixed window set, not a candidate ----",
         'for_window [class="(?i)xterm"] border normal',
-        'for_window [class="(?i)xclock"] floating enable, move position 1580 px 60 px',
+        'for_window [class="(?i)xclock"] floating enable, move position 60 px 820 px',
         'for_window [class="(?i)xmessage"] floating enable, move position 420 px 300 px',
         'for_window [class="(?i)gtk3-widget-factory"] floating enable, resize set 640 px 420 px, move position 1240 px 320 px',
         "",
@@ -636,7 +636,10 @@ def render_candidate(
         if cand.has("polybar"):
             sandbox.write(".config/polybar/config.ini", cand.text("polybar"))
         if cand.has("dunst"):
-            sandbox.write(".config/dunst/dunstrc", cand.text("dunst"))
+            dunst_text, moved = _notification_placement(cand.text("dunst"), det)
+            sandbox.write(".config/dunst/dunstrc", dunst_text)
+            if moved:
+                lines.append(Line(WARN, moved))
         if cand.has("rofi"):
             sandbox.write(".config/rofi/config.rasi", cand.text("rofi"))
         if cand.has("gtk"):
@@ -1129,20 +1132,59 @@ def _left_out(cand: Candidate, det: Detection, sandbox: Sandbox, screen, setter,
             "styles frames, the bar and the notifier, not the programs inside them",
         )
     )
-    if cand.has("dunst") and "origin" in cand.text("dunst"):
-        version = det.version("dunst")
-        digits = [part for part in version.replace("(", " ").replace(")", " ").split() if part[:1].isdigit()]
-        if digits and float(".".join(digits[0].split(".")[:2])) < 1.6:
-            out.append(
-                Line(
-                    WARN,
-                    f"dunst {digits[0]} predates the origin setting, so the notification is not "
-                    "where this candidate puts it: it is drawn across the top instead",
-                )
-            )
     out.append(Line(NOTE, f"one {screen[0]}x{screen[1]} screen: multi-monitor layouts and his own wallpaper are not shown"))
     out.append(Line(NOTE, f"captured with {capture_tool}; the backdrop was set with {setter}"))
     return out
+
+
+def _notification_placement(text: str, detection: Detection) -> tuple[str, str]:
+    """Move the test notification off the bar on a dunst that has no origin.
+
+    dunst 1.5 draws every notification across the top of the screen whatever the
+    config says, and the bar lives there, so a still made with it hides the part
+    of a look that changes most. 1.5 takes no origin and no offset pair: its
+    geometry is the X11 form, "WxH-X-Y", where the negatives count from the right
+    and bottom edges. So the render's own copy is moved to the bottom-right
+    corner, and the candidate keeps the values the app would really write: this
+    is the render adapting to the dunst it has, not the look changing.
+    """
+    if "origin" not in text:
+        return text, ""
+    version = detection.version("dunst")
+    digits = [
+        part
+        for part in version.replace("(", " ").replace(")", " ").split()
+        if part[:1].isdigit()
+    ]
+    if not digits or float(".".join(digits[0].split(".")[:2])) >= 1.6:
+        return text, ""
+    width = height = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("width"):
+            found = re.findall(r"\d+", stripped)
+            width = found[0] if found else None
+        elif stripped.startswith("height"):
+            found = re.findall(r"\d+", stripped)
+            height = found[0] if found else None
+    geometry = f'geometry = "{width or 320}x{height or 120}-12-12"'
+    kept: list[str] = []
+    placed = False
+    for line in text.splitlines(True):
+        stripped = line.strip()
+        if stripped.startswith(("origin", "offset", "width", "height", "geometry")):
+            if not placed:
+                kept.append(geometry + "\n")
+                placed = True
+            continue
+        kept.append(line)
+    if not placed:
+        kept.append(geometry + "\n")
+    note = (
+        f"dunst {digits[0]} has no origin setting, so the notification is drawn bottom-right by "
+        "an X11 geometry string rather than where the candidate puts it: otherwise it covers the bar"
+    )
+    return "".join(kept), note
 
 
 def _log_lines(sandbox: Sandbox, name: str) -> list[str]:
