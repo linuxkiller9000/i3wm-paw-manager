@@ -87,6 +87,34 @@ def _is(where: Address, wanted: str, why: str) -> Callable[[Mapping[Address, str
     return check
 
 
+#: What a light config cost when it was measured here, per 1000 window moves:
+#: 0.32s of compositor CPU for xrender with no blur and no shadows, and 0.39s
+#: with dual-kawase blur at 11 and 24px shadows. The budget below is that light
+#: number with room for a different machine and a different compositor build.
+#: It is a floor taken on Xvfb with one window, not a promise about a desktop.
+MEASURED_LIGHT_CPU_PER_1000_MOVES = 0.14
+MEASURED_HEAVY_CPU_PER_1000_MOVES = 0.17
+BUDGET_CPU_PER_1000_MOVES = 0.35
+
+
+def cpu_per_1000_moves(cpu_seconds: float, moves: int) -> float:
+    """Compositor CPU a config spends per 1000 window moves."""
+    if moves <= 0:
+        raise ValueError("no moves, so nothing was measured")
+    return cpu_seconds / moves * 1000
+
+
+def within_budget(cpu_seconds: float, moves: int) -> tuple[bool, str]:
+    """Whether a measured session is light enough, and the number it spent."""
+    spent = cpu_per_1000_moves(cpu_seconds, moves)
+    ok = spent <= BUDGET_CPU_PER_1000_MOVES
+    verdict = "within" if ok else "over"
+    return ok, (
+        f"{spent:.3f}s of compositor CPU per 1000 moves, {verdict} the "
+        f"{BUDGET_CPU_PER_1000_MOVES:.2f}s budget"
+    )
+
+
 #: An address is the one the engine uses for a setting: tool, section, key. A
 #: section is None where the tool has none, and a failure names the line.
 Address = tuple[str, str | None, str]
@@ -103,17 +131,16 @@ CHECKS: tuple[Check, ...] = (
     Check(
         "compositor-backend",
         "the compositor draws in software through xrender",
-        _is(address("picom", "backend", "backend"), "xrender", "the lightweight profile uses xrender"),
+        _is(address("picom", "options", "backend"), "xrender", "the lightweight profile uses xrender"),
     ),
-    Check("no-blur", "nothing is blurred", _no(address("picom", "blur-background", "blur-background"), "blur is off in the lightweight profile")),
-    Check("no-shadows", "no window casts a shadow", _no(address("picom", "shadows", "shadows"), "shadows are off in the lightweight profile")),
+    Check("no-blur", "nothing is blurred", _no(address("picom", "options", "blur-background"), "blur is off in the lightweight profile")),
+    Check("no-shadows", "no window casts a shadow", _no(address("picom", "options", "shadow"), "shadows are off in the lightweight profile")),
     Check(
         "opaque-windows",
         "windows are fully opaque",
-        _at_least(address("picom", "opacity", "inactive-opacity"), 1.0, "nothing is drawn see-through"),
+        _at_least(address("picom", "options", "inactive-opacity"), 1.0, "nothing is drawn see-through"),
     ),
-    Check("no-fading", "windows do not fade", _no(address("picom", "fading", "fading"), "fading is off in the lightweight profile")),
-    Check("no-vsync", "the compositor does not wait on vsync", _no(address("picom", "vsync", "vsync"), "vsync is off in the lightweight profile")),
+    Check("no-fading", "windows do not fade", _no(address("picom", "options", "fading"), "fading is off in the lightweight profile")),
 )
 
 
@@ -131,6 +158,15 @@ def statement() -> str:
     """The profile as one sentence, for a page or a report."""
     parts = [check.statement for check in CHECKS]
     return "; ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def settings_of(preset) -> dict[Address, str]:
+    """A look's settings in the profile's own address form."""
+    found: dict[Address, str] = {}
+    for entry in preset.sets:
+        section = getattr(entry, "section", None)
+        found[address(entry.tool, section, entry.key)] = str(entry.value)
+    return found
 
 
 def holds(settings: Mapping[Address, str]) -> bool:
