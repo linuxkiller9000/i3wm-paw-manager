@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Measure a light and a heavy compositor config on this machine, and print both.
+
+The numbers are what the lightweight profile's thresholds come from. What it
+measures is a real X server (Xvfb), the real compositor, and one window being
+moved; it is not his desktop, so a threshold taken from here is a floor, not a
+promise about his machine.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from i3paw.presets import measure
+
+LIGHT = 'backend = "xrender";\nblur-background = false;\nshadow = false;\n'
+HEAVY = (
+    'backend = "xrender";\n'
+    'blur-background = true;\n'
+    'blur-method = "dual_kawase";\n'
+    "blur-strength = 11;\n"
+    "shadow = true;\n"
+    "shadow-radius = 24;\n"
+)
+
+
+def main() -> int:
+    ready, why = measure.available()
+    if not ready:
+        print(f"cannot measure here: {why}")
+        return 1
+    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 6.0
+    light = measure.measure(LIGHT, name="light", seconds=seconds)
+    heavy = measure.measure(HEAVY, name="heavy", seconds=seconds)
+    print(light.sentence())
+    print(heavy.sentence())
+    if light.cpu_seconds > 0:
+        print(f"heavy costs {heavy.cpu_seconds / light.cpu_seconds:.2f}x the light config's compositor CPU")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

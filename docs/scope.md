@@ -48,9 +48,19 @@ other applications.
 
 ## The lightweight preset
 
-May change module update intervals. The intervals it picks are sensible ones,
-never removing a module or a piece of functionality, and the dialog names every
-interval it changes.
+A look, plus a profile it is held to. The look sets Flat's colours with xrender,
+no blur, no shadows and full opacity; the profile is a list of named checks over
+the settings a plan would write, so a config that turns blur or a fade back on
+fails by naming the line and what it read. What the profile does not do is change
+module update intervals: that was in an earlier draft of this page and nothing in
+the code does it, so it is not promised here. Whether the profile should also
+change intervals is a question for him, not something to build on a guess.
+
+Whether a machine is actually lighter is measured, not asserted: the harness in
+`presets/measure.py` starts a real X server, runs the real compositor on a given
+config, keeps a window moving and reads the compositor's own CPU time. What it
+measures is Xvfb and one window, which is enough to compare two configs and not
+enough to promise what his desktop will do.
 
 ## Gruvbox
 
