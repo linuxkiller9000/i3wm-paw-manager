@@ -210,3 +210,29 @@ def test_two_staged_notification_pages_are_refused_by_name(qapp, tmp_path):
     message = str(caught.value)
     assert "Notifications" in message
     assert "Notification rules" in message
+
+
+# -- the order is editable on the page ------------------------------------------
+
+
+def test_the_page_says_what_the_selected_rule_matches(qapp, tmp_path):
+    page = rules_page(tmp_path)
+    page.list.setCurrentRow(0)
+    assert page.matches.text() == "Matches when the application is volume."
+
+
+def test_moving_the_first_rule_down_is_staged_for_its_file(qapp, tmp_path):
+    page = rules_page(tmp_path)
+    page.list.setCurrentRow(0)
+    assert page.up_button.isEnabled() is False, "the first rule has nowhere to go up to"
+    page.down_button.click()
+    assert page.pending == ("move", "ignore-volume")
+    assert page.pending_edit.summary == "[ignore-volume] moved down"
+    assert "Staged" in page.status.text()
+    assert [edit.path.name for edit in page.plan()] == ["dunstrc"]
+
+
+def test_moving_the_last_rule_down_is_refused_by_the_page(qapp, tmp_path):
+    page = rules_page(tmp_path)
+    page.list.setCurrentRow(1)
+    assert page.down_button.isEnabled() is False, "the last rule has nowhere to go down to"

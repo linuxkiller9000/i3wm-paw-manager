@@ -78,6 +78,19 @@ class DunstRulesPage(QWidget):
         self.remove_button = QPushButton("Remove this rule")
         self.remove_button.clicked.connect(self.remove)
         left.addWidget(self.remove_button)
+
+        # dunst applies rules in file order and a later rule overrides an earlier
+        # one that set the same key, so the order is part of what a rule means.
+        moves = QWidget()
+        move_row = QHBoxLayout(moves)
+        move_row.setContentsMargins(0, 0, 0, 0)
+        self.up_button = QPushButton("Move up")
+        self.up_button.clicked.connect(lambda: self.move(-1))
+        self.down_button = QPushButton("Move down")
+        self.down_button.clicked.connect(lambda: self.move(1))
+        move_row.addWidget(self.up_button)
+        move_row.addWidget(self.down_button)
+        left.addWidget(moves)
         outer.addLayout(left)
 
         right = QVBoxLayout()
@@ -89,6 +102,11 @@ class DunstRulesPage(QWidget):
         self.blurb.setObjectName("pageBlurb")
         self.blurb.setWordWrap(True)
         right.addWidget(self.blurb)
+
+        self.matches = QLabel("")
+        self.matches.setObjectName("pageBlurb")
+        self.matches.setWordWrap(True)
+        right.addWidget(self.matches)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -155,6 +173,9 @@ class DunstRulesPage(QWidget):
         self.rows = {}
         if self.rule is None:
             self.title.setText("No rules")
+            self.matches.setText("")
+            self.up_button.setEnabled(False)
+            self.down_button.setEnabled(False)
             self.blurb.setText(
                 "This config has no rule section. A rule is a section with a name of its own: "
                 "its filters decide which notifications it applies to, and the rest of its "
@@ -164,6 +185,11 @@ class DunstRulesPage(QWidget):
             return
         keys = self.keys_of(self.rule)
         self.title.setText(f"[{self.rule}]")
+        self.matches.setText(self.session.describe_rule(self.rule).capitalize() + ".")
+        names = self.session.rules()
+        position = names.index(self.rule) if self.rule in names else 0
+        self.up_button.setEnabled(position > 0)
+        self.down_button.setEnabled(position < len(names) - 1)
         self.blurb.setText(
             "Filters all have to match for the rule to apply. A rule with no filter matches "
             "every notification."
@@ -271,6 +297,20 @@ class DunstRulesPage(QWidget):
         self.pending = ("remove", self.rule)
         self.pending_edit = edit
         self.status.setText(f"Staged: no rule [{self.rule}].")
+        self.edited.emit()
+
+    def move(self, delta: int) -> None:
+        """Stage a move of this rule one place earlier or later in its file."""
+        if self.rule is None:
+            return
+        try:
+            edit = self.session.plan_move_rule(self.rule, delta)
+        except (KeyError, ValueError) as error:
+            self.status.setText(str(error))
+            return
+        self.pending = ("move", self.rule)
+        self.pending_edit = edit
+        self.status.setText(f"Staged: {edit.summary} in {edit.path.name}.")
         self.edited.emit()
 
     def _select(self, row: int) -> None:

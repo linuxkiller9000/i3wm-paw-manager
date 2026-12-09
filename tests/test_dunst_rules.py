@@ -215,3 +215,95 @@ def test_a_rule_with_no_filter_is_named_as_matching_everything(tmp_path):
 def test_a_rule_with_nothing_in_it_says_so(tmp_path):
     session = dunst_session(tmp_path, extra="\n[empty]\n")
     assert "no settings yet" in session.rule_warnings("empty")[0]
+
+
+# -- where a rule sits ----------------------------------------------------------
+#
+# dunst applies rules in file order, and a later rule overrides an earlier one
+# that set the same key, so a rule's position decides which one wins. Moving a
+# rule has to move the section and nothing else: every line inside it and every
+# line outside it keeps its text.
+
+
+def section_lines(text: str, name: str) -> list[str]:
+    """The lines of one section, heading included, without its neighbours."""
+    out: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            inside = stripped[1:-1] == name
+        if inside:
+            out.append(line)
+    return out
+
+
+def test_a_rule_is_described_in_the_words_of_its_filters(tmp_path):
+    session = dunst_session(tmp_path)
+    assert session.describe_rule("ignore-volume") == "matches when the application is volume"
+    assert session.describe_rule("spotify") == (
+        "matches when the application is Spotify and the icon is spotify"
+    )
+
+
+def test_a_rule_with_no_filter_says_it_matches_every_notification(tmp_path):
+    session = dunst_session(tmp_path, extra="\n[catch-all]\n    format = \"x\"\n")
+    assert session.describe_rule("catch-all").startswith("matches every notification")
+    assert "no filter" in session.describe_rule("catch-all")
+
+
+def test_a_rule_moves_one_place_later_and_keeps_its_own_lines(tmp_path):
+    session = dunst_session(tmp_path)
+    edit = session.plan_move_rule("ignore-volume", 1)
+    assert edit.summary == "[ignore-volume] moved down"
+    assert edit.path.name == "dunstrc"
+    assert sorted(edit.before.splitlines()) == sorted(edit.after.splitlines()), (
+        "a move changes no line, only where it sits"
+    )
+    assert section_lines(edit.after, "ignore-volume") == section_lines(edit.before, "ignore-volume")
+
+
+def order_of(tmp_path, text: str) -> list[str]:
+    """The rule order a session reads back from this text, as dunst would."""
+    folder = tmp_path / "moved"
+    folder.mkdir(exist_ok=True)
+    path = folder / "dunstrc"
+    path.write_text(text, encoding="utf-8")
+    discovery = Discovery(tool="dunst", primary=path, exists=True, files=[path])
+    session = DunstSession(
+        discovery,
+        Guard(data_root=tmp_path / "data", git=True),
+        reload=lambda: None,
+        running=lambda: True,
+    )
+    return session.rules()
+
+
+def test_the_order_after_a_move_is_the_order_dunst_would_read(tmp_path):
+    session = dunst_session(tmp_path)
+    assert session.rules() == ["ignore-volume", "spotify"]
+    edit = session.plan_move_rule("ignore-volume", 1)
+    assert order_of(tmp_path, edit.after) == ["spotify", "ignore-volume"]
+
+
+def test_a_rule_moves_one_place_earlier(tmp_path):
+    session = dunst_session(tmp_path)
+    edit = session.plan_move_rule("spotify", -1)
+    assert edit.summary == "[spotify] moved up"
+    assert order_of(tmp_path, edit.after) == ["spotify", "ignore-volume"]
+
+
+def test_a_rule_already_at_the_edge_is_refused_by_name(tmp_path):
+    session = dunst_session(tmp_path)
+    with pytest.raises(ValueError, match=r"\[ignore-volume\] is already the first rule"):
+        session.plan_move_rule("ignore-volume", -1)
+    with pytest.raises(ValueError, match=r"\[spotify\] is already the last rule"):
+        session.plan_move_rule("spotify", 1)
+
+
+def test_a_move_of_a_rule_that_is_not_there_is_refused(tmp_path):
+    session = dunst_session(tmp_path)
+    with pytest.raises(ValueError, match=r"there is no \[nope\] rule section"):
+        session.plan_move_rule("nope", 1)
+    with pytest.raises(ValueError, match="a move needs a direction"):
+        session.plan_move_rule("spotify", 0)

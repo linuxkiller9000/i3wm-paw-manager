@@ -32,6 +32,22 @@ from ..schema.model import validate as validate_setting
 from .i3 import Edit, Validation
 
 
+#: How a rule's filters read in a sentence, so the page can say what a rule
+#: matches instead of handing the keys back.
+MATCH_WORDS = {
+    "appname": "the application is",
+    "summary": "the summary contains",
+    "body": "the body contains",
+    "category": "the category is",
+    "urgency": "the urgency is",
+    "msg_urgency": "the urgency is",
+    "stack_tag": "the stack tag is",
+    "icon": "the icon is",
+    "match_transient": "it is transient:",
+    "match_dbusclient": "the dbus client is",
+}
+
+
 def _unquote(text: str) -> str:
     """The value dunst ends up with: a quoted value loses its quotes."""
     value = text.strip()
@@ -288,6 +304,64 @@ class DunstSession:
         kept = nodes[:start] + nodes[end:]
         after = IniDocument(doc.text, tuple(kept), tool="dunst").render()
         return Edit(path, self.text(path), after, f"no rule [{name}]", self.states.get(path))
+
+    def plan_move_rule(self, name: str, delta: int) -> Edit:
+        """Move a rule section earlier or later among the rules in its file.
+
+        dunst applies rules in file order and a later rule overrides an earlier
+        one that set the same key, so where a rule sits is part of what it
+        means. Only the sections move: every line inside them, and every line
+        outside them, keeps its text.
+        """
+        if name not in self.rules():
+            raise ValueError(f"there is no [{name}] rule section")
+        if delta == 0:
+            raise ValueError("a move needs a direction")
+        path = self.owner_section(name) or self.primary
+        doc = self._doc(path)
+        nodes = list(doc.nodes)
+        spans: list[list] = []
+        for index, node in enumerate(nodes):
+            if isinstance(node, SectionLine) and self.is_rule(node.name):
+                spans.append([node.name, index, len(nodes)])
+        for position in range(len(spans) - 1):
+            spans[position][2] = spans[position + 1][1]
+        names = [span[0] for span in spans]
+        if name not in names:
+            raise ValueError(f"[{name}] is not defined in {path.name}")
+        here = names.index(name)
+        there = here + delta
+        if not 0 <= there < len(spans):
+            edge = "last" if delta > 0 else "first"
+            raise ValueError(f"[{name}] is already the {edge} rule in {path.name}")
+        start_a, end_a = spans[here][1], spans[here][2]
+        start_b, end_b = spans[there][1], spans[there][2]
+        block_a = nodes[start_a:end_a]
+        block_b = nodes[start_b:end_b]
+        if delta > 0:
+            moved = nodes[:start_a] + block_b + block_a + nodes[end_b:]
+        else:
+            moved = nodes[:start_b] + block_a + block_b + nodes[end_b:]
+        after = IniDocument(doc.text, tuple(moved), tool="dunst").render()
+        direction = "up" if delta < 0 else "down"
+        return Edit(path, self.text(path), after, f"[{name}] moved {direction}", self.states.get(path))
+
+    def describe_rule(self, name: str) -> str:
+        """What a rule matches, in the words a person reads rather than in keys."""
+        filters: list[tuple[str, str]] = []
+        for key in [
+            entry.key
+            for path in self.files()
+            for entry in self.docs[path].entries()
+            if entry.section == name and schema.is_match(entry.key)
+        ]:
+            raw = self.raw(name, key)
+            if raw is not None:
+                filters.append((key, unquote(raw)))
+        if not filters:
+            return "matches every notification, because it has no filter"
+        parts = [f"{MATCH_WORDS.get(key, key)} {value}" for key, value in filters]
+        return "matches when " + " and ".join(parts)
 
     def owner_section(self, section: str) -> Path | None:
         """The file a section is written in: the first one that has it."""
