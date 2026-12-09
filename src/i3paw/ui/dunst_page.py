@@ -12,7 +12,9 @@ from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QFrame,
+    QHBoxLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
@@ -20,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from ..config import daemons
 from ..schema import dunst as schema
-from ..tools.dunst import unquote
+from ..tools.dunst import DunstControl, unquote
 from .editors import SettingRow
 
 
@@ -29,10 +31,12 @@ class DunstPage(QWidget):
 
     edited = Signal()
 
-    def __init__(self, session, parent: QWidget | None = None, daemon_summary=None) -> None:
+    def __init__(self, session, parent: QWidget | None = None, daemon_summary=None, control=None) -> None:
         super().__init__(parent)
         self.session = session
         self.daemon_summary = daemon_summary or daemons.summary
+        self.control = control if control is not None else DunstControl()
+        self.live = None
         self.rows: dict[tuple[str, str], SettingRow] = {}
 
         outer = QVBoxLayout(self)
@@ -52,6 +56,45 @@ class DunstPage(QWidget):
         self.daemon_note.setObjectName("pageBlurb")
         self.daemon_note.setWordWrap(True)
         outer.addWidget(self.daemon_note)
+
+        # The live half: what the running daemon is doing, and the four things a
+        # person wants from a notification daemon that a config file cannot do.
+        # Every button is enabled by what this dunstctl actually offers, so an
+        # older dunst shows fewer buttons instead of buttons that fail.
+        self.live_status = QLabel("")
+        self.live_status.setObjectName("pageBlurb")
+        self.live_status.setWordWrap(True)
+        outer.addWidget(self.live_status)
+
+        buttons = QWidget()
+        self.button_row = QHBoxLayout(buttons)
+        self.button_row.setContentsMargins(0, 0, 0, 0)
+        self.test_button = QPushButton("Send a test notification")
+        self.test_button.clicked.connect(self._send_test)
+        self.pause_button = QPushButton("Pause")
+        self.pause_button.clicked.connect(self._toggle_pause)
+        self.close_button = QPushButton("Close what is showing")
+        self.close_button.clicked.connect(self._close_all)
+        self.history_button = QPushButton("Bring back the last one")
+        self.history_button.clicked.connect(self._pop_history)
+        self.refresh_button = QPushButton("Refresh")
+        self.refresh_button.clicked.connect(self.refresh_live)
+        for button in (
+            self.test_button,
+            self.pause_button,
+            self.close_button,
+            self.history_button,
+            self.refresh_button,
+        ):
+            self.button_row.addWidget(button)
+        self.button_row.addStretch(1)
+        outer.addWidget(buttons)
+
+        self.action_note = QLabel("")
+        self.action_note.setObjectName("pageBlurb")
+        self.action_note.setWordWrap(True)
+        self.action_note.setVisible(False)
+        outer.addWidget(self.action_note)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -97,6 +140,7 @@ class DunstPage(QWidget):
         self._group("Experimental", "experimental", schema.EXPERIMENTAL)
         self.daemon_note.setText(self.daemon_summary())
         self.daemon_note.setVisible(bool(self.daemon_note.text()))
+        self.refresh_live()
         self._note_unknown()
         self.column.addStretch(1)
         self._note_staged()
@@ -133,6 +177,35 @@ class DunstPage(QWidget):
         note.setObjectName("pageBlurb")
         note.setWordWrap(True)
         self.column.addWidget(note)
+
+    # -- the live half ----------------------------------------------------
+    def refresh_live(self) -> None:
+        """Ask the daemon what it is doing and enable only what it can be told."""
+        self.live = self.control.live()
+        self.live_status.setText(self.live.state_line())
+        self.test_button.setEnabled(self.live.running)
+        self.pause_button.setEnabled(self.live.can("set-paused"))
+        self.pause_button.setText("Resume" if self.live.paused else "Pause")
+        self.close_button.setEnabled(self.live.can("close-all"))
+        self.history_button.setEnabled(self.live.can("history-pop"))
+
+    def _act(self, message: str) -> None:
+        self.action_note.setText(message)
+        self.action_note.setVisible(True)
+        self.refresh_live()
+
+    def _send_test(self) -> None:
+        self._act(self.control.send_test())
+
+    def _toggle_pause(self) -> None:
+        paused = bool(self.live.paused) if self.live is not None else False
+        self._act(self.control.set_paused(not paused))
+
+    def _close_all(self) -> None:
+        self._act(self.control.close_all())
+
+    def _pop_history(self) -> None:
+        self._act(self.control.pop_history())
 
     # -- staging ----------------------------------------------------------
     def _staged(self, *_args) -> None:

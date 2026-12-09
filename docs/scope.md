@@ -64,6 +64,20 @@ himself. So Remove exists for a rule, a module or a binding, and only behind a
 confirmation that names what goes and says the previous file is kept as `.bak`.
 Nothing removes itself, and nothing removes a setting he did not point at.
 
+## Notifications
+
+The page edits `dunstrc` and its drop-ins, and it also talks to the running
+daemon: it reports whether dunst is running and paused, how many notifications
+it is showing, holding and remembering, and it can send a test notification,
+pause and resume, close what is showing, and bring the last one back.
+
+What it can ask is read from the `dunstctl` that is installed, not assumed:
+dunst 1.5 has no `count` and no `history`, so on that daemon the page shows no
+counts and offers no history button rather than zeros and a button that fails.
+With no dunst running, or no `dunstctl`, the page says which of the two it is
+and leaves the buttons disabled. Nothing there writes a config, and a session
+action is not a setting: it does not survive the daemon restarting.
+
 ## Ground rules for every write
 
 - No test and no development run touches a real config: the suite works on

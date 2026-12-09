@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..config.apply import ApplyResult, apply_change, preview
@@ -432,4 +433,192 @@ def session_for(discovery: Discovery, guard: Guard | None = None, **kw) -> Dunst
     return DunstSession(discovery, guard, **kw)
 
 
-__all__ = ["DunstSession", "reload_dunst", "session_for"]
+@dataclass(frozen=True)
+class Probe:
+    """One question asked of a program, and what came back."""
+
+    argv: tuple[str, ...]
+    returncode: int
+    stdout: str = ""
+    stderr: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.returncode == 0
+
+    def said(self) -> str:
+        """The first line the program printed, or nothing if it printed none."""
+        text = (self.stderr or self.stdout).strip()
+        return text.splitlines()[0].strip() if text else ""
+
+
+def _probe(argv: list[str], env: dict[str, str] | None = None) -> Probe:
+    """Run a command that is only being asked something, never told to write."""
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=10, env=env)
+    except (OSError, subprocess.SubprocessError) as error:
+        return Probe(tuple(argv), 127, "", str(error))
+    return Probe(tuple(argv), done.returncode, done.stdout or "", done.stderr or "")
+
+
+@dataclass(frozen=True)
+class Live:
+    """What a running dunst says about itself right now.
+
+    Every field is None when the question could not be asked: no dunst process,
+    no dunstctl, or a dunstctl older than the subcommand. None is not "no", and
+    the note says which of those it was.
+    """
+
+    running: bool
+    paused: bool | None = None
+    commands: tuple[str, ...] = ()
+    counts: dict[str, int] = field(default_factory=dict)
+    note: str = ""
+
+    def can(self, command: str) -> bool:
+        return self.running and command in self.commands
+
+    def state_line(self) -> str:
+        """The sentence the page shows, in the words a person reads."""
+        if not self.running:
+            return "dunst is not running: " + (self.note or "no process")
+        if self.note:
+            return "dunst is running, but " + self.note
+        said = "dunst is running"
+        if self.paused is True:
+            said += ", paused"
+        elif self.paused is False:
+            said += ", not paused"
+        for kind in ("displayed", "waiting", "history"):
+            if kind in self.counts:
+                said += f", {self.counts[kind]} {kind}"
+        return said
+
+
+class DunstControl:
+    """The live side of dunst: pause it, close what is up, bring one back, test.
+
+    The app edits files; this asks the running daemon what it is doing and
+    changes its state for the session. Nothing here writes a config, and every
+    action reports what actually happened rather than what was asked: a dunstctl
+    that is missing, too old for a subcommand, or refused, says so.
+
+    What a dunstctl can do is read from its own ``--help`` rather than assumed,
+    because the subcommands differ between dunst versions: 1.5 has no ``count``
+    and no ``history``, so on that daemon the page offers no counts rather than
+    zeros that mean nothing.
+    """
+
+    TEST_SUMMARY = "i3paw"
+    TEST_BODY = "A test notification from i3paw, drawn with the config in this window."
+
+    def __init__(self, *, which=None, run=None, env=None, running=None) -> None:
+        self.which = which or shutil.which
+        self.run = run or _probe
+        self.env = dict(os.environ if env is None else env)
+        self.running = running or (lambda: bool(_pids()))
+        self._commands: tuple[str, ...] | None = None
+
+    # -- what can be asked ------------------------------------------------
+    def binary(self) -> str | None:
+        return self.which("dunstctl")
+
+    def commands(self) -> tuple[str, ...]:
+        """The subcommands this dunstctl has, read from its own help."""
+        if self._commands is not None:
+            return self._commands
+        exe = self.binary()
+        if exe is None:
+            self._commands = ()
+            return self._commands
+        probe = self.run([exe, "--help"], self.env)
+        names: list[str] = []
+        if probe.ok:
+            for line in probe.stdout.splitlines():
+                words = line.split()
+                if not words:
+                    continue
+                # a subcommand is one word, and several of them carry a hyphen:
+                # set-paused, close-all, history-pop.
+                word = words[0]
+                if word.islower() and word.replace("-", "").isalpha():
+                    names.append(word)
+        self._commands = tuple(dict.fromkeys(names))
+        return self._commands
+
+    def paused(self) -> bool | None:
+        if "is-paused" not in self.commands():
+            return None
+        probe = self.run([self.binary(), "is-paused"], self.env)
+        if not probe.ok:
+            return None
+        answer = probe.stdout.strip().lower()
+        if answer == "true":
+            return True
+        if answer == "false":
+            return False
+        return None
+
+    def counts(self) -> dict[str, int]:
+        """How many notifications dunst is showing, holding and remembering."""
+        if "count" not in self.commands():
+            return {}
+        out: dict[str, int] = {}
+        for kind in ("displayed", "waiting", "history"):
+            probe = self.run([self.binary(), "count", kind], self.env)
+            text = probe.stdout.strip()
+            if probe.ok and text.isdigit():
+                out[kind] = int(text)
+        return out
+
+    def live(self) -> Live:
+        if not self.running():
+            return Live(False, note="no dunst process is running, so nothing will pick a change up")
+        if self.binary() is None:
+            return Live(True, note="dunstctl is not installed, so its state cannot be asked or changed")
+        commands = self.commands()
+        if not commands:
+            return Live(True, note="dunstctl did not answer --help, so its state cannot be asked")
+        return Live(True, self.paused(), commands, self.counts())
+
+    # -- what can be done -------------------------------------------------
+    def send_test(self, summary: str | None = None, body: str | None = None, urgency: str = "normal") -> str:
+        """Send one notification through whatever is installed to send one."""
+        words = ["-u", urgency, summary or self.TEST_SUMMARY, body or self.TEST_BODY]
+        for name in ("dunstify", "notify-send"):
+            exe = self.which(name)
+            if exe is None:
+                continue
+            probe = self.run([exe, *words], self.env)
+            if probe.ok:
+                return f"sent with {name}"
+            return f"{name} refused: {probe.said() or 'no message'}"
+        return "neither dunstify nor notify-send is installed, so nothing can be sent"
+
+    def set_paused(self, paused: bool) -> str:
+        return self._do("set-paused", "true" if paused else "false")
+
+    def close_all(self) -> str:
+        return self._do("close-all")
+
+    def pop_history(self) -> str:
+        return self._do("history-pop")
+
+    def _do(self, command: str, *args: str) -> str:
+        live = self.live()
+        if not live.running:
+            return live.note
+        if live.note:
+            # no dunstctl, or one that will not answer: the note says which, and
+            # it is a better answer than "this dunstctl has no such command".
+            return live.note
+        if command not in live.commands:
+            return f"this dunstctl has no {command} command"
+        probe = self.run([self.binary(), command, *args], self.env)
+        if probe.ok:
+            return f"{command} done"
+        return f"{command} refused: {probe.said() or 'no message'}"
+
+
+__all__ = ["DunstControl", "DunstSession", "Live", "Probe", "reload_dunst", "session_for"]
