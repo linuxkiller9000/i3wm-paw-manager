@@ -28,7 +28,12 @@ COMPONENTS: tuple[Component, ...] = (
     Component("i3", "The window manager", "gaps, borders, colours, fonts of the frame"),
     Component("picom", "The compositor", "shadows, blur, opacity, corners"),
     Component("polybar", "The bar", "geometry, colours, fonts, modules' appearance"),
-    Component("dunst", "Notifications", "the notification window and its rules"),
+    Component(
+        "dunst",
+        "Notifications",
+        "the notification window and its rules, where a rule with no filter matches "
+        "every notification",
+    ),
     Component("rofi", "The launcher", "the launcher's window, colours and font"),
     Component("terminal", "The terminal", "colours and font of the terminal he runs"),
     Component("gtk", "GTK applications", "the GTK theme and its settings"),

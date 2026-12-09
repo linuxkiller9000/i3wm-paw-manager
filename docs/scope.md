@@ -71,6 +71,15 @@ daemon: it reports whether dunst is running and paused, how many notifications
 it is showing, holding and remembering, and it can send a test notification,
 pause and resume, close what is showing, and bring the last one back.
 
+The rules page is about the rule sections in that file, and it says the one
+thing about them that is easy to get wrong: a rule with no filter matches every
+notification, and dunst applies rules in file order, so a later rule wins over
+an earlier one that set the same key. A rule is described in words rather than
+in keys ("matches when the application is Spotify and the icon is spotify"), a
+rule can be moved a place earlier or later, and a rule with no filter says so
+instead of looking like a rule with a filter it does not have. Moving a rule
+carries the section's own lines and nothing else.
+
 What it can ask is read from the `dunstctl` that is installed, not assumed:
 dunst 1.5 has no `count` and no `history`, so on that daemon the page shows no
 counts and offers no history button rather than zeros and a button that fails.

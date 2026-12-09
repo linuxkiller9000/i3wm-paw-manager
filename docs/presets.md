@@ -32,7 +32,7 @@ polybar, the compositor is picom, the launcher is rofi. There are eleven:
 | `i3` | The window manager | gaps, borders, colours, fonts of the frame |
 | `picom` | The compositor | shadows, blur, opacity, corners |
 | `polybar` | The bar | geometry, colours, fonts, modules' appearance |
-| `dunst` | Notifications | the notification window and its rules |
+| `dunst` | Notifications | the notification window and its rules, where a rule with no filter matches every notification |
 | `rofi` | The launcher | the launcher's window, colours and font |
 | `terminal` | The terminal | colours and font of the terminal he runs |
 | `gtk` | GTK applications | the GTK theme and its settings |
